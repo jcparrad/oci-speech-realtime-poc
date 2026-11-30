@@ -19,7 +19,7 @@ El participante abre la interfaz en localhost a través de un túnel SSH. El bac
 | Duración local máxima | Cinco minutos por sesión |
 | Compartimento | OCID autorizado para la identidad de instancia |
 
-Son decisiones de la PoC, no garantías de latencia, precisión o cuota. IAM determina el acceso efectivo. La política candidata de la [guía de OCI](docs/10_guia_compute_e_iam.md) es amplia dentro de Speech y del compartimento; no se presenta como mínimo exacto.
+Estos parámetros definen el comportamiento de esta PoC. IAM determina el acceso efectivo. La política de la [guía de OCI](docs/10_guia_compute_e_iam.md) permitió obtener sesiones reales y concede administración de la familia Speech dentro de un compartimento. La granularidad mínima exacta para emitir sesiones sigue pendiente de confirmar.
 
 ## Identidad y configuración
 
@@ -33,6 +33,14 @@ Se conservan las validaciones de Host/Origin, método, tamaño de cuerpo y limit
 
 Se sustituyen parciales y consolidan finales sin repetir cada actualización. Al detener, se vacía el último bloque y se espera hasta cinco segundos; una espera agotada no garantiza recepción completa. No hay reenvío o reconexión automática, almacenamiento duradero ni escucha HTTP pública.
 
+## Evaluar una adopción en producción
+
+El propósito principal del repositorio es demostrativo y educativo, según el [aviso de uso del README](README.md#uso-demostrativo-y-producción). Para evaluar una adopción, considera la exactitud de las transcripciones en tu contexto, las cuotas y costos, la carga concurrente, el control de acceso, el tratamiento de datos, la supervisión y la recuperación ante fallos. Define tus propios criterios de aceptación y responsabilidades operativas.
+
+El dictado confirmado por un participante acredita el recorrido funcional documentado. Las mediciones de precisión, latencia y carga necesitan pruebas específicas con los requisitos del entorno de destino.
+
 ## Criterios de aceptación y siguiente paso
 
-Instalación mediante lockfile, tipos, build y tests sintéticos sin conexiones a OCI; ejemplos coherentes, exclusión de datos reales y paquete por lista permitida. La [validación](docs/04_fuentes_y_validacion.md) distingue comprobaciones locales y pruebas reales. La preparación del tenant la realiza el usuario siguiendo la guía paso a paso; las pruebas remotas del agente se concretarán antes de conectar.
+La instalación mediante lockfile, los tipos, la compilación y las 23 pruebas automatizadas se completaron correctamente. También se validaron la emisión de sesión y la conexión WSS desde Compute. El participante confirmó el dictado con micrófono desde el navegador. La [evidencia de validación](docs/04_fuentes_y_validacion.md) registra el alcance de cada comprobación. Las mediciones de precisión, latencia y carga requieren pruebas específicas.
+
+Para una instalación nueva, el operador sigue la [guía de Compute e IAM](docs/10_guia_compute_e_iam.md) y el participante completa la [prueba manual](docs/02_prueba_manual.md).

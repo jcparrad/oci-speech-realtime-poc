@@ -6,11 +6,11 @@ Revisión inicial de la fase de diseño, el 30 de noviembre de 2026, sobre `ae44
 
 La rama usa ahora exclusivamente Instance Principal; se retiraron la plantilla de config personal y los dos PNG de autorización/recorrido obsoletos, reemplazados por diagramas Mermaid en la guía. Se preservan en el historial. Quedan dos PNG generales sin información de despliegue.
 
-`scripts/revisar_publicacion.py` agrega una guarda acotada de rutas y patrones que solo informa ubicaciones y tipos. Se verificó con rutas y cadenas sintéticas, y se ejecutó sobre entrega e historial disponible sin hallazgos. El job `Public content / no OCI` la ejecutará sin credenciales OCI. El [hook opcional](../scripts/pre-commit) revisa el índice y exige además Gitleaks; no se activó automáticamente ni se sustituyeron hooks del usuario.
+`scripts/revisar_publicacion.py` agrega una guarda acotada de rutas y patrones que solo informa ubicaciones y tipos. Se verificó con rutas y cadenas sintéticas, y se ejecutó sobre entrega e historial disponible sin hallazgos. El job `Public content / no OCI` la ejecuta en CI. El [hook opcional](../scripts/pre-commit) revisa el índice y exige además Gitleaks. El mantenedor decide si activa ese hook en su copia local.
 
-El ZIP incluye `.gitignore` en su raíz, además del de la app, para proteger también una carpeta privada hermana al extraer. Se distribuye por lista permitida y los archivos generados quedan ignorados. No se ha hecho push de esta rama ni se ha modificado configuración remota.
+El ZIP incluye `.gitignore` en su raíz, además del de la app, para proteger también una carpeta privada hermana al extraer. Se distribuye por lista permitida y los archivos generados quedan ignorados. La versión con Instance Principal se publicó y se integró en `main` mediante la revisión `c0468e1`.
 
-La validación de código y la limitación de instalación limpia/auditoría actualizada están en [fuentes y validación](04_fuentes_y_validacion.md). Las evidencias de la revisión inicial siguiente permanecen como registro de su alcance, no como descripción del número actual de imágenes.
+La instalación limpia en Compute, la auditoría npm, las comprobaciones de código y las pruebas reales están registradas en [fuentes y validación](04_fuentes_y_validacion.md). Las secciones de revisión inicial conservan la cobertura y las limitaciones observadas antes de implementar Instance Principal.
 
 ## Resultado y cobertura de la revisión inicial
 
@@ -30,7 +30,9 @@ La comprobación complementaria recorrió blobs Git de texto buscando OCID largo
 
 El análisis es del subrepositorio público, no del proyecto privado contenedor. No se usaron tokens GitHub, sesiones autenticadas, claves ni conexiones a OCI.
 
-## Alcances aún no verificados
+## Limitaciones registradas en la revisión inicial
+
+La lista siguiente corresponde al momento de la revisión inicial. La evidencia de validación documenta la instalación, auditoría y prueba funcional realizadas después. Las configuraciones administrativas de seguridad de GitHub requieren su propia revisión por el propietario.
 
 - Logs completos de Actions, cachés, adjuntos externos, referencias eliminadas o no anunciadas y copias de terceros.
 - Estado efectivo de secret scanning, push protection, alertas de Dependabot y reglas de protección de ramas: requieren revisión del administrador en GitHub.
@@ -71,4 +73,4 @@ Detener la publicación del hallazgo y comunicar únicamente su ubicación y tip
 
 ## Siguiente paso
 
-Revisar y aceptar la implementación validada localmente. Repetir escaneo del índice antes del commit autorizado y confirmar controles GitHub con el administrador antes de cualquier push. La guía de [Compute e IAM](10_guia_compute_e_iam.md) se seguirá posteriormente, paso por paso, con el usuario.
+Antes de publicar un cambio, revisar el índice y repetir los controles de contenido e historial que correspondan. El administrador mantiene los controles de seguridad del repositorio. Para preparar otra instalación, seguir la guía de [Compute e IAM](10_guia_compute_e_iam.md).

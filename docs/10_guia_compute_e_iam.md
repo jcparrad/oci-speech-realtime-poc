@@ -2,15 +2,35 @@
 
 La rama implementa Instance Principal y cuenta con validación local, emisión real de sesión y conexión WSS desde Compute. El participante confirmó que el dictado con micrófono en su navegador funciona y muestra el texto. Esta guía recoge el procedimiento de preparación revisado con el operador. Todos los nombres y rangos de red son ejemplos genéricos. Sustituir los marcadores únicamente en la consola o configuración privada. Consultar los resultados en la [evidencia de validación](04_fuentes_y_validacion.md).
 
-## Cómo trabajaremos
+## Antes de empezar
 
-El usuario realiza cada configuración de OCI. El agente explicará un paso por vez y analizará el resultado antes de avanzar. Basta compartir el estado o un error sanitizado; no enviar claves privadas, tokens, archivos de configuración, capturas completas ni OCID reales al repositorio.
+Este recorrido utiliza un Mac, Oracle Linux 9 ARM64 y acceso SSH directo a la VM con IPv4 pública. Necesitas permisos para preparar compartimento, red, Compute, grupo dinámico y política, y un presupuesto aprobado para los recursos. Los administradores del tenant pueden repartir estas tareas entre distintas personas.
 
-El usuario realiza las pruebas reales desde Compute y la prueba con micrófono desde su navegador con contenido ficticio. El agente prepara instrucciones, valida archivos localmente y analiza resultados sanitizados. Cualquier operación remota del agente requiere una autorización expresa que identifique la operación concreta.
+| Ubicación indicada en un paso | Dónde realizar la acción |
+| --- | --- |
+| Consola OCI | Navegador con tu sesión de administración de OCI |
+| Terminal del Mac | Terminal local de tu equipo |
+| Terminal de la VM | Terminal del Mac después de conectarte por SSH, con usuario opc |
+| Navegador de dictado | Navegador del Mac que abrirá http://127.0.0.1:8000 |
+
+Los textos como `<OCID_INSTANCIA>` son marcadores. Cada paso indica de dónde obtener el dato y dónde pegarlo. Completa los valores reales en la consola o en archivos privados de tu instalación. Las pruebas de dictado usan contenido ficticio. El usuario realiza las operaciones de consola y las pruebas reales. Una operación remota del agente requiere autorización expresa para esa operación.
+
+Si ya tienes la instalación preparada, ve a [volver a usar la instalación](#volver-a-usar-la-instalación).
 
 ## Paso 1: confirmar alcance y compartimento
 
 En la consola, seleccionar Bogotá (`sa-bogota-1`) para los recursos regionales y un compartimento de prueba autorizado, por ejemplo `speech-poc`. Confirmar con el administrador que se puede crear Compute, red, grupo dinámico y política. No solicitar permisos de administrador global como requisito de ejecución de la app.
+
+En la **consola OCI**, crea el compartimento si necesitas uno dedicado.
+
+1. Abre **Identity & Security → Compartments**.
+2. Selecciona el compartimento padre aprobado y pulsa **Create compartment**.
+3. En **Name**, escribe un nombre disponible, por ejemplo `speech-poc`.
+4. En **Description**, escribe `Recursos de la PoC de Speech`.
+5. Confirma **Parent compartment** y pulsa **Create compartment**.
+6. Abre el compartimento creado y comprueba que esté activo. En las siguientes pantallas regionales selecciónalo como destino.
+
+Si ya existe un compartimento aprobado para la PoC, úsalo en los pasos siguientes. Crear un compartimento organiza los recursos. Los permisos efectivos los determina IAM. [Crear un compartimento en OCI](https://docs.oracle.com/en-us/iaas/Content/Identity/compartments/To_create_a_compartment.htm).
 
 Resultado esperado: región y compartimento elegidos, presupuesto y permisos administrativos necesarios confirmados. Guardar identificadores reales solo en las notas privadas del operador.
 
@@ -50,7 +70,7 @@ La ruta pública predeterminada debe apuntar al Internet Gateway. En la subred p
 
 ## Paso 3: crear la máquina
 
-En **Compute → Instances → Create instance**, elegir el compartimento anterior, un nombre genérico como `speech-poc-vm`, imagen Linux soportada y actualizada, y una VM pequeña compatible con Node.js 24.x. Como punto de partida de esta PoC, evaluar 1 OCPU y 4 GB de memoria si la forma permite esos valores; es una propuesta inicial, no una medida de capacidad. El reconocimiento lo realiza Speech, no requiere GPU local.
+En la **consola OCI**, abre **Compute → Instances → Create instance**. Usa el compartimento anterior y un nombre genérico como `speech-poc-vm`. El recorrido siguiente concreta la imagen y la capacidad utilizadas en la instalación validada. El reconocimiento de voz lo realiza OCI Speech.
 
 Seleccionar la VCN, subred y NSG acordados. Cargar únicamente la clave SSH **pública** preparada por el usuario. Mantener la privada fuera del repositorio y del chat. No introducir secretos en nombres, etiquetas, user-data ni capturas. Revisar el precio estimado de la consola, disco, red, NAT y Speech antes de crear; no asumir gratuidad ni disponibilidad de una forma.
 
@@ -58,7 +78,7 @@ Resultado esperado: instancia en **Running**, acceso SSH del operador disponible
 
 ### Selecciones del recorrido con Ampere A1
 
-La configuración inicial elegida para este recorrido es Oracle Linux 9 y `VM.Standard.A1.Flex`, con 2 OCPU y 12 GB de memoria. Es una propuesta de despliegue de la PoC, cuya ejecución real debe validar el operador. Usar Node.js 24.x para Linux ARM64. La disponibilidad y el costo se confirman en el tenant al crear la instancia.
+La instalación validada utilizó Oracle Linux 9 y `VM.Standard.A1.Flex`, con 2 OCPU y 12 GB de memoria. Usa Node.js 24.x para Linux ARM64. Confirma la disponibilidad y el costo en tu tenant al crear la instancia. En la **consola OCI**, completa los pasos siguientes.
 
 1. En **Basic information**, seleccionar el compartimento y un nombre genérico como `speech-poc-vm`. Revisar imagen, arquitectura y capacidad.
 2. En **Networking**, seleccionar la VCN existente y su subred pública regional.
@@ -68,9 +88,11 @@ La configuración inicial elegida para este recorrido es Oracle Linux 9 y `VM.St
 6. En **Review**, revisar que la clave pública esté cargada y que coincidan imagen, capacidad, compartimento, red y almacenamiento. Consultar **View estimated cost** y crear la instancia cuando el operador acepte el importe.
 7. Esperar **Running**, anotar el OCID de la instancia en privado y continuar con el grupo dinámico.
 
-La carpeta local `api_keys_ocisicecom/` está excluida por nombre en el `.gitignore` de esta rama. Verificar cualquier otra ubicación privada antes de guardar claves. Los archivos SSH permiten el acceso del operador al sistema. La aplicación obtiene su identidad de OCI mediante Instance Principal.
+Guarda las claves SSH en una carpeta privada del Mac, por ejemplo `~/.ssh/`, y conserva el archivo público con extensión `.pub` junto a su clave privada. Usarás la privada para conectarte a la VM. La aplicación obtiene su identidad de OCI mediante Instance Principal. Antes de guardar material privado dentro de cualquier copia de trabajo, verifica sus exclusiones de Git.
 
 ## Paso 4: crear el grupo dinámico
+
+En la **consola OCI**, completa este procedimiento.
 
 1. Abrir **Compute → Instances → speech-poc-vm** y confirmar el estado **Running**.
 2. Buscar **OCID** en los detalles de la instancia y pulsar **Copy**.
@@ -116,16 +138,9 @@ Dentro del editor de OCI, sustituir `<OCID_GRUPO_DINAMICO>` por el identificador
 
 Los identificadores reales se completan en OCI y en la configuración privada de la instalación. El repositorio compartido conserva los marcadores de esta guía.
 
-En la carpeta de la aplicación dentro de la VM, el usuario creará un archivo `.env` con permisos `600` y estos dos campos.
+Guarda el OCID del compartimento en una nota privada para el paso 6. Allí crearás el `.env` de la aplicación después de descargar el código en la VM.
 
-```dotenv
-OCI_REGION=sa-bogota-1
-OCI_COMPARTMENT_ID=<OCID_COMPARTIMENTO_SPEECH>
-```
-
-Sustituir el marcador del compartimento al preparar esa instalación. `.env` está excluido de Git. `.env.example` contiene la plantilla compartida. La aplicación obtiene la identidad de la instancia mediante el SDK de OCI.
-
-Es una **política candidata amplia dentro de Speech y de un compartimento**, no el permiso mínimo exacto certificado. La documentación oficial admite sujetos dynamic-group y el agregado `ai-service-speech-family`, pero su tabla no identifica específicamente `CreateRealtimeSessionToken`. Se verificará el resultado en la prueba autorizada; no ampliar a toda la tenancy si falla. No añadir `manage all-resources`, `any-user` ni permisos de Object Storage a este flujo en vivo. Referencia: [About Speech Policies](https://docs.oracle.com/en-us/iaas/Content/speech/using/policies.htm).
+Esta política permitió obtener sesiones reales en la instalación validada y concede administración de la familia Speech en un compartimento. La documentación oficial admite sujetos dynamic-group y el agregado `ai-service-speech-family`, pero su tabla no identifica específicamente `CreateRealtimeSessionToken`. La granularidad mínima exacta para esa operación sigue pendiente de confirmar. Consultar el alcance de los permisos en la referencia oficial. [About Speech Policies](https://docs.oracle.com/en-us/iaas/Content/speech/using/policies.htm).
 
 El OCID de compartimento configurado en la app deberá ser el autorizado por la política. Si la regla de pertenencia se modifica, Oracle indica prever aproximadamente una hora para que tenga efecto; no prometer propagación inmediata. [Actualización de grupos dinámicos](https://docs.oracle.com/en-us/iaas/Content/Identity/dynamicgroups/Updating_Dynamic_Groups.htm).
 
@@ -133,15 +148,39 @@ Resultado esperado: política y regla revisadas por el operador; propagación co
 
 ## Paso 6: preparar sistema y revisión de código
 
+### Entrar por SSH desde el Mac
+
+En la **consola OCI**, abre **Compute → Instances → speech-poc-vm**. Confirma **Running** y copia **Public IP address** desde los detalles de acceso de la instancia.
+
+En la **terminal del Mac**, define estos dos valores. Sustituye `REEMPLAZAR_CON_IP_PUBLICA_VM` por la dirección copiada. Sustituye la ruta de ejemplo por la ubicación y el nombre de tu clave privada descargada. Conserva las comillas para las rutas con espacios.
+
+```sh
+IP_VM='REEMPLAZAR_CON_IP_PUBLICA_VM'
+CLAVE_SSH="$HOME/.ssh/clave-poc.key"
+chmod 600 "$CLAVE_SSH"
+ssh -i "$CLAVE_SSH" "opc@$IP_VM"
+```
+
+En la primera conexión, SSH puede pedir confirmar la identidad del servidor. Comprueba que corresponde a la VM preparada y acepta según el procedimiento de tu organización. La terminal debe quedar conectada como `opc`. A partir de aquí las órdenes se ejecutan en la **terminal de la VM**. [Conectar con una instancia Linux](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/connect-to-linux-instance.htm).
+
+Puedes comprobar la imagen y arquitectura con estas órdenes.
+
+```sh
+cat /etc/oracle-release
+uname -m
+```
+
+Para este recorrido se espera Oracle Linux 9 y `aarch64`. Si ya existe la aplicación con el servicio configurado, continúa en [volver a usar la instalación](#volver-a-usar-la-instalación).
+
 El operador actualiza el sistema y prepara Node.js 24.x, npm y Git por el procedimiento aprobado para la imagen. Usar una cuenta de aplicación sin sudo para ejecutar Node; reservar privilegios administrativos para instalación y mantenimiento. Limitar quién puede entrar a la VM.
 
-Para probar esta rama, seleccionar `feature/instance-principal` del repositorio remoto y registrar la revisión exacta que se desplegará. También se puede transferir el paquete revisado por lista permitida. El `.env` se creará en destino con región y compartimento. Las claves, los logs y el audio permanecen en las ubicaciones privadas del operador.
+Para desplegar la versión integrada, seleccionar `main` del repositorio remoto y registrar la revisión exacta que se desplegará. También se puede transferir el paquete revisado por lista permitida. El `.env` se creará en destino con región y compartimento. Las claves, los logs y el audio permanecen en las ubicaciones privadas del operador.
 
 Se espera Node.js 24.x, una revisión identificada de la rama, instalación desde lockfile y la aplicación escuchando en `127.0.0.1:8000`. El siguiente recorrido concreta esos pasos para Oracle Linux 9 ARM64.
 
 ### Instalar en Oracle Linux 9 ARM64
 
-El operador puede ejecutar este recorrido en una VM nueva. Los pasos con `sudo` preparan el sistema. La cuenta `speechpoc` ejecuta la aplicación.
+En la **terminal de la VM**, prepara las herramientas de una instalación nueva. Los pasos con `sudo` administran el sistema. La cuenta `speechpoc` ejecutará la aplicación.
 
 ```sh
 sudo dnf module list nodejs
@@ -154,19 +193,71 @@ git --version
 
 Confirmar que Node pertenece a la versión mayor 24. Este procedimiento usa el módulo oficial disponible para la imagen validada. [Paquetes Node.js de Oracle Linux](https://yum.oracle.com/oracle-linux-nodejs.html).
 
-Antes de crear la cuenta y el directorio, comprobar si ya existe una instalación. En una VM nueva, preparar la cuenta dedicada y descargar la rama.
+Comprueba si existe una instalación previa.
+
+```sh
+getent passwd speechpoc
+sudo ls -ld /opt/speech-poc/app
+```
+
+En una VM nueva, la primera orden termina sin mostrar una cuenta y la segunda indica que la ruta todavía no existe. Si aparece la cuenta o el directorio, revisa esa instalación antes de continuar. Cuando ambos estén ausentes, crea la cuenta dedicada y descarga la rama.
 
 ```sh
 sudo useradd --system --create-home --home-dir /opt/speech-poc --shell /sbin/nologin speechpoc
-sudo -u speechpoc git clone --branch feature/instance-principal --single-branch https://github.com/jcparrad/oci-speech-realtime-poc.git /opt/speech-poc/app
+sudo -u speechpoc git clone --branch main --single-branch https://github.com/jcparrad/oci-speech-realtime-poc.git /opt/speech-poc/app
 sudo -u speechpoc sh -c 'cd /opt/speech-poc/app && git rev-parse HEAD && npm ci --no-audit --no-fund && npm run check && npm test && npm run build'
 ```
 
-Preparar `/opt/speech-poc/app/.env` con los dos campos del paso 5, asignar su propietario a `speechpoc:speechpoc` y permisos `600`. Introducir el compartimento autorizado en la configuración privada de la VM. El operador también puede obtener ese identificador desde metadata de su propia instancia, manteniéndolo dentro del entorno.
+La última orden debe terminar con las comprobaciones de tipos, las 23 pruebas y la compilación correctas. Anota el commit mostrado por `git rev-parse HEAD` para identificar la revisión instalada.
+
+### Crear la configuración privada
+
+En la **terminal de la VM**, comprueba primero si ya existe el archivo.
+
+```sh
+sudo test -e /opt/speech-poc/app/.env && echo EXISTE || echo NUEVO
+```
+
+Si aparece `EXISTE`, revisa con el operador la configuración de esa instalación. Si aparece `NUEVO`, abre el editor como propietario de la aplicación.
+
+```sh
+sudo -u speechpoc sh -c 'umask 077; vi /opt/speech-poc/app/.env'
+```
+
+Pulsa `i` para escribir y pega estos dos campos. Sustituye el marcador por el OCID del compartimento autorizado, que copiaste en el paso 5.
+
+```dotenv
+OCI_REGION=sa-bogota-1
+OCI_COMPARTMENT_ID=REEMPLAZAR_CON_OCID_DEL_COMPARTIMENTO
+```
+
+Pulsa `Esc`, escribe `:wq` y pulsa `Enter` para guardar y salir. Puedes salir descartando la edición con `Esc`, `:q!` y `Enter`.
+
+Establece los permisos y comprueba los metadatos del archivo.
+
+```sh
+sudo chmod 600 /opt/speech-poc/app/.env
+sudo stat -c '%a %U:%G' /opt/speech-poc/app/.env
+sudo -u speechpoc git -C /opt/speech-poc/app check-ignore .env
+```
+
+Se espera `600 speechpoc:speechpoc` y `.env` como ruta ignorada. La configuración usa exactamente esos dos campos. Consulta el formato y los errores de configuración en la [guía de .env](01_credenciales.md).
 
 ### Mantener la aplicación activa
 
-En la instalación validada se configuró `/etc/systemd/system/speech-poc.service` con el siguiente contenido. Este servicio inicia la aplicación al arrancar la VM y la reinicia si termina con error.
+En la **terminal de la VM**, prepara el servicio después de crear el `.env`. El servicio mantendrá la aplicación activa y la iniciará al arrancar la VM. Comprueba si ya hay una definición.
+
+```sh
+sudo test -e /etc/systemd/system/speech-poc.service && echo EXISTE || echo NUEVO
+```
+
+Si aparece `EXISTE`, continúa en [volver a usar la instalación](#volver-a-usar-la-instalación). Si aparece `NUEVO`, abre el editor.
+
+```sh
+sudo vi /etc/systemd/system/speech-poc.service
+```
+
+Pulsa `i`, pega el contenido siguiente y guarda con `Esc`, `:wq` y `Enter`.
 
 ```ini
 [Unit]
@@ -192,7 +283,7 @@ ProtectSystem=strict
 WantedBy=multi-user.target
 ```
 
-Activar y comprobar el servicio después de preparar la configuración privada.
+Activa el servicio y comprueba que escuche en la dirección local prevista. Ejecuta estas órdenes en la **terminal de la VM**.
 
 ```sh
 sudo systemctl daemon-reload
@@ -201,36 +292,64 @@ systemctl is-active speech-poc.service
 ss -ltn 'sport = :8000'
 ```
 
-Se espera `active` y una escucha en `127.0.0.1:8000`. Para detener la aplicación y desactivar su arranque automático, el operador puede usar `sudo systemctl disable --now speech-poc.service`.
+Se espera `active` y una escucha en `127.0.0.1:8000`. Comprueba después que la página responda.
+
+```sh
+curl --fail --silent --output /dev/null --write-out 'HTTP %{http_code}\n' http://127.0.0.1:8000/
+```
+
+Se espera `HTTP 200`. Esta comprobación confirma que el servidor entrega la página. La prueba de dictado del paso 7 comprueba el flujo con Speech. La unidad y su arranque están descritos en la referencia de systemd. [Unidades de servicio](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html).
 
 ## Paso 7: túnel y pruebas
 
-Para SSH directo o un alias ya preparado por el operador, mantener el mismo puerto local y remoto:
+En una **segunda terminal del Mac**, define `IP_VM` y `CLAVE_SSH` con los mismos valores privados usados para entrar por SSH. Cada ventana de terminal necesita sus propias variables. Abre el túnel con el mismo puerto local y remoto.
 
 ```sh
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 <ALIAS_SSH_PREPARADO>
+IP_VM='REEMPLAZAR_CON_IP_PUBLICA_VM'
+CLAVE_SSH="$HOME/.ssh/clave-poc.key"
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 -i "$CLAVE_SSH" "opc@$IP_VM"
 ```
 
-El usuario abre `http://127.0.0.1:8000`. El alias y la clave privada permanecen en su configuración local. Bastion puede requerir un comando o ProxyCommand adicional obtenido de su sesión; se adaptará cuando se elija esa modalidad. Referencia de acceso: [Connecting to an Instance](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/accessinginstance.htm).
-
-Para una conexión directa desde macOS con clave descargada, sustituir los marcadores en la terminal privada del operador.
-
-```sh
-chmod 600 <RUTA_CLAVE_SSH_PRIVADA>
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 -i <RUTA_CLAVE_SSH_PRIVADA> opc@<IP_PUBLICA_VM>
-```
+El túnel queda activo con la terminal ocupada y normalmente sin mensajes. Si falla, SSH mostrará un error. Un alias SSH previamente configurado puede sustituir la clave y la dirección del comando. El acceso por Bastion requiere el comando de su sesión y las rutas que prepare el administrador. [Opciones de conexión a Compute](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/accessinginstance.htm).
 
 Mantener esa terminal abierta mientras se utiliza la aplicación. Detener el túnel con `Ctrl+C` al terminar. El puerto local 8000 debe estar disponible antes de abrir el túnel.
 
-El usuario verificará desde Compute la app y la obtención del token, sin imprimirlo ni persistirlo. También comprobará micrófono, WSS y dictado ficticio. No usar `curl` que imprima la respuesta del endpoint de sesión, `set -x`, volcados de variables ni trazas detalladas del SDK.
+En el **navegador de dictado del Mac**, abre `http://127.0.0.1:8000` y sigue la [prueba manual](02_prueba_manual.md). Al iniciar el dictado, el backend solicita la sesión de Speech. La prueba termina cuando puedes hablar, ver el texto y detener la captura.
 
 Resultado esperado: comprobaciones separadas de configuración, identidad, autorización y dictado. Una página abierta no demuestra acceso a Speech; un token obtenido no demuestra transcripción.
+
+## Volver a usar la instalación
+
+Con la VM en **Running**, entra por SSH desde el Mac siguiendo el paso 6. En la **terminal de la VM**, comprueba el servicio.
+
+```sh
+systemctl is-active speech-poc.service
+```
+
+Si muestra `active`, abre el túnel del paso 7 y utiliza la aplicación. Si muestra `inactive`, inicia el servicio y comprueba su estado de nuevo.
+
+```sh
+sudo systemctl start speech-poc.service
+systemctl is-active speech-poc.service
+```
+
+Para aplicar un cambio de configuración realizado por el operador, detén primero cualquier dictado activo y reinicia el servicio.
+
+```sh
+sudo systemctl restart speech-poc.service
+systemctl is-active speech-poc.service
+```
+
+Para detener la aplicación temporalmente, usa `sudo systemctl stop speech-poc.service`. Para detenerla y desactivar el arranque automático, usa `sudo systemctl disable --now speech-poc.service`. Estas órdenes se ejecutan en la **terminal de la VM**. El servicio mantiene ocupado el puerto de la aplicación mientras está activo.
 
 ## Diagnóstico, cierre y siguiente paso
 
 | Situación | Revisar antes de cambiar permisos |
 | --- | --- |
-| No hay SSH/túnel | Ruta, sesión Bastion, NSG/lista, firewall y servicio SSH |
+| SSH agota el tiempo de conexión | En OCI, comprueba Running, IPv4 pública y subred. En el Mac, revisa si cambió tu IPv4 de salida y actualiza el origen autorizado /32 de la regla TCP 22 |
+| SSH muestra Permission denied (publickey) | En el Mac, confirma usuario opc, ruta a la clave privada descargada y permisos 600. En OCI, revisa que la VM tenga la pública correspondiente |
+| El servicio muestra failed | En la VM, revisa el mensaje local con sudo journalctl -u speech-poc.service -n 20 --no-pager. Comprueba ruta de Node, compilación, propietario y permisos de .env. Comparte solo el error sanitizado |
+| La página no carga | En la VM, comprueba servicio active y HTTP 200 como en el paso 6. Después revisa el túnel del Mac y la dirección http://127.0.0.1:8000 |
 | Identidad no disponible | Ejecución real en OCI Compute, metadata accesible y reloj del sistema |
 | Speech rechaza autorización | Regla de instancia, grupo, política, compartimento y propagación |
 | WSS no conecta | Salida del navegador, proxy corporativo y endpoint regional |
@@ -238,4 +357,4 @@ Resultado esperado: comprobaciones separadas de configuración, identidad, autor
 
 Registrar solo éxito o código de error sanitizado. Al terminar, el operador revisará qué recursos se pueden apagar o retirar, incluida la política de prueba y el almacenamiento que siga facturando.
 
-El siguiente paso es preparar el entorno tras aceptar la validación local de la rama. Cuando llegue la preparación del tenant, empezaremos juntos por el paso 1 y no se solicitarán todos los datos del entorno por adelantado.
+Para una instalación nueva, empieza por el paso 1 de esta guía. Si la instalación ya está preparada, comprueba el servicio, abre el túnel del paso 7 y sigue la [prueba de dictado](02_prueba_manual.md).

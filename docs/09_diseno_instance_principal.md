@@ -1,10 +1,10 @@
 # Diseño de la PoC con Instance Principal
 
-Estado: diseño implementado en la rama `feature/instance-principal`, con validación local; falta prueba real desde Compute. No usar instrucciones de API key del main anterior con esta rama.
+El diseño se integró en `main` con validación local, emisión real de sesión y conexión WSS desde Compute. El participante confirmó el dictado con micrófono desde el navegador. Consultar la [evidencia de validación](04_fuentes_y_validacion.md).
 
 ## Objetivo y recorrido
 
-El backend se ejecutará en OCI Compute y solicitará tokens de Speech con la identidad de esa instancia. El navegador seguirá enviando audio directamente a Speech. Sin SSO, cuentas de aplicación ni fallback a API keys.
+El backend se ejecuta en OCI Compute y solicita tokens de Speech con la identidad de esa instancia. El navegador envía el audio directamente a Speech. El grupo dinámico identifica la VM y la política IAM concede acceso a Speech.
 
 ```mermaid
 sequenceDiagram
@@ -40,7 +40,7 @@ Oracle documenta un servidor que obtiene el JWT de Speech y recomienda Instance 
 
 El `.env` objetivo contendrá únicamente región y compartimento. Rechazar los campos antiguos de perfil/configuración en ese archivo con una indicación de migración; no buscar ni abrir el config anterior. No usar un proveedor encadenado, `DEFAULT`, variables de claves ni archivos del hogar como fallback.
 
-El SDK fijado en el lockfile incluye `InstancePrincipalsAuthenticationDetailsProviderBuilder.build()`. La firma se contrastó con los tipos instalados de `oci-common`; no se inicializó el proveedor. La [referencia oficial TypeScript](https://docs.oracle.com/en-us/iaas/tools/typescript/latest/classes/_common_lib_auth_instance_principals_authentication_detail_provider_.instanceprincipalsauthenticationdetailsproviderbuilder.html) documenta ese builder. La autenticación efectiva queda por verificar en Compute.
+El SDK fijado en el lockfile incluye `InstancePrincipalsAuthenticationDetailsProviderBuilder.build()`. Se contrastó su firma con los tipos instalados de `oci-common` y se verificó la autenticación efectiva durante la prueba real en Compute. La referencia oficial TypeScript documenta ese builder. [Referencia del proveedor](https://docs.oracle.com/en-us/iaas/tools/typescript/latest/classes/_common_lib_auth_instance_principals_authentication_detail_provider_.instanceprincipalsauthenticationdetailsproviderbuilder.html).
 
 ## Límites de identidad y permisos
 
@@ -58,4 +58,6 @@ La política candidata y su limitación están en la [guía de configuración](1
 
 ## Validación y siguiente paso
 
-La implementación cuenta con pruebas locales con dobles de proveedor y Speech; no acredita obtención de token, WSS ni transcripción reales. El usuario preparará OCI siguiendo la guía con acompañamiento paso a paso. Las pruebas del agente desde Compute necesitarán el destino y alcance acordados.
+La implementación cuenta con pruebas automatizadas, emisión real de sesión y conexión WSS desde Compute. El participante confirmó que el dictado desde el navegador funciona y muestra el texto. Consultar las versiones y el alcance de estas comprobaciones en la [evidencia](04_fuentes_y_validacion.md).
+
+Para preparar otra instalación, seguir la [guía de Compute e IAM](10_guia_compute_e_iam.md). Para usar una instalación existente, comprobar el servicio, abrir el túnel y completar la [prueba manual](02_prueba_manual.md).

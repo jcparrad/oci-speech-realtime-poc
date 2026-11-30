@@ -12,13 +12,13 @@ git remote -v
 git status --short --branch
 ```
 
-Trabajar en `feature/instance-principal`; no publicar el proyecto privado contenedor ni reconfigurar el remoto. Antes del commit revisar los archivos individuales y el índice. La plantilla `.env.example` conserva placeholders; no se versionan datos del despliegue. Seguir la [revisión de seguridad](11_revision_publicacion_segura.md), incluido historial y contenido ya público.
+Para nuevos cambios, crear una rama de trabajo desde `main` sincronizado. Antes del commit revisar los archivos individuales y el índice. La plantilla `.env.example` conserva marcadores. Los datos del despliegue permanecen en la configuración privada. Seguir la [revisión de seguridad](11_revision_publicacion_segura.md), incluido historial y contenido ya público.
 
 ## Revisar y publicar solo con autorización
 
 Comprobar tipos, pruebas, build, escaneo, enlaces y paquete por lista permitida. Confirmar que el autor y el correo del commit sean deliberadamente públicos. No usar force push ni incluir archivos ignorados. El responsable puede activar el [hook local](../scripts/pre-commit) siguiendo [Contribuir](../CONTRIBUTING.md).
 
-Después de autorizar el push, publicar únicamente la rama revisada; no main ni todas las referencias. Autenticarse por el mecanismo habitual de GitHub sin añadir credenciales al proyecto. Un rechazo de push protection se resuelve, no se elude. Crear el PR solo con autorización, indicando cambio de despliegue, validación local y pruebas OCI aún no realizadas.
+Después de autorizar el push, publicar la rama revisada mediante el mecanismo habitual de autenticación de GitHub. Revisar y resolver cualquier rechazo de push protection antes de continuar. Al crear el PR autorizado, describir el cambio, la validación local, las pruebas reales realizadas y las comprobaciones pendientes que correspondan a esa revisión.
 
 ## Comprobar el remoto y entregar
 
