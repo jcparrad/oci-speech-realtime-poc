@@ -2,6 +2,12 @@
 
 Dictado con resultados parciales, finales y puntuación automática, usando Oracle ASR en Bogotá. **El backend de esta rama se ejecuta exclusivamente en OCI Compute con Instance Principal.** No usa API keys personales ni incorpora SSO.
 
+## Uso demostrativo y producción
+
+Este repositorio es una prueba de concepto destinada principalmente a demostraciones, aprendizaje y evaluación técnica de OCI Speech con Instance Principal. El software se proporciona tal cual, conforme a la [licencia MIT](LICENSE). No se garantiza su idoneidad para producción, disponibilidad, precisión de transcripción, rendimiento ni escalabilidad.
+
+Antes de adoptarlo en producción, evalúa y adapta la solución a tus requisitos de seguridad, privacidad, operación y continuidad. Las pruebas registradas describen el entorno y el alcance observados. Consulta el [alcance de la PoC](00_alcance_y_decisiones.md) y la [evidencia de validación](docs/04_fuentes_y_validacion.md).
+
 ## Cómo funciona
 
 El navegador abre la interfaz mediante un túnel SSH al backend en Compute. Al iniciar el dictado, el backend obtiene un token temporal de Speech con la identidad de la instancia. El navegador envía el audio directamente a OCI por WSS y recibe texto. La app no guarda automáticamente audio ni transcripción.

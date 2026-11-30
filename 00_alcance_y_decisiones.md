@@ -33,6 +33,12 @@ Se conservan las validaciones de Host/Origin, método, tamaño de cuerpo y limit
 
 Se sustituyen parciales y consolidan finales sin repetir cada actualización. Al detener, se vacía el último bloque y se espera hasta cinco segundos; una espera agotada no garantiza recepción completa. No hay reenvío o reconexión automática, almacenamiento duradero ni escucha HTTP pública.
 
+## Evaluar una adopción en producción
+
+El propósito principal del repositorio es demostrativo y educativo, según el [aviso de uso del README](README.md#uso-demostrativo-y-producción). Para evaluar una adopción, considera la exactitud de las transcripciones en tu contexto, las cuotas y costos, la carga concurrente, el control de acceso, el tratamiento de datos, la supervisión y la recuperación ante fallos. Define tus propios criterios de aceptación y responsabilidades operativas.
+
+El dictado confirmado por un participante acredita el recorrido funcional documentado. Las mediciones de precisión, latencia y carga necesitan pruebas específicas con los requisitos del entorno de destino.
+
 ## Criterios de aceptación y siguiente paso
 
 La instalación mediante lockfile, los tipos, la compilación y las 23 pruebas automatizadas se completaron correctamente. También se validaron la emisión de sesión y la conexión WSS desde Compute. El participante confirmó el dictado con micrófono desde el navegador. La [evidencia de validación](docs/04_fuentes_y_validacion.md) registra el alcance de cada comprobación. Las mediciones de precisión, latencia y carga requieren pruebas específicas.
