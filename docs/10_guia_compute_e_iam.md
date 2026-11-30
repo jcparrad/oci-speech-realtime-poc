@@ -100,7 +100,7 @@ Resultado esperado: política y regla revisadas por el operador; propagación co
 
 El operador actualiza el sistema y prepara Node.js 24.x, npm y Git por el procedimiento aprobado para la imagen. Usar una cuenta de aplicación sin sudo para ejecutar Node; reservar privilegios administrativos para instalación y mantenimiento. Limitar quién puede entrar a la VM.
 
-Para probar esta rama, se acordará la revisión exacta para desplegar. La rama aún es local: un `git clone` del remoto no la tendrá hasta que se autorice su publicación. Alternativa: transferir solo el paquete revisado por lista permitida, sin `.git`, claves, `.env`, logs ni audio. El `.env` se creará en destino con región y compartimento; no con claves personales.
+Para probar esta rama, seleccionar `feature/instance-principal` del repositorio remoto y registrar la revisión exacta que se desplegará. También se puede transferir el paquete revisado por lista permitida. El `.env` se creará en destino con región y compartimento. Las claves, los logs y el audio permanecen en las ubicaciones privadas del operador.
 
 Resultado esperado: versión de Node correcta, revisión identificada, instalación reproducible desde lockfile y app escuchando en `127.0.0.1:8000`. Los comandos de despliegue se concretarán con la imagen y la entrega elegidas; no ejecutar el código anterior esperando Instance Principal.
 
