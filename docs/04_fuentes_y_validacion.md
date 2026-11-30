@@ -2,7 +2,7 @@
 
 ## Rama Instance Principal: validación del 30 de noviembre de 2026
 
-Esta rama implementa exclusivamente Instance Principal en OCI Compute. Se completaron las validaciones locales y la prueba remota descrita a continuación, autorizada expresamente por el operador. La prueba de dictado con micrófono en el navegador sigue pendiente.
+Esta rama implementa exclusivamente Instance Principal en OCI Compute. Se completaron las validaciones locales y la prueba remota descrita a continuación, autorizada expresamente por el operador. El participante confirmó que el dictado con micrófono en el navegador funciona y muestra el texto.
 
 ### Validación real en Compute
 
@@ -17,7 +17,11 @@ En Oracle Linux 9.8 ARM64, con Node.js 24.21.0, npm 11.19.0 y Git 2.52.0, se des
 
 Se preparó un `.env` privado con permisos `600`, usando el compartimento de la instancia obtenido de metadata. SSH utilizó la clave local autorizada por el operador. Los certificados y tokens de Instance Principal fueron gestionados por el SDK. Esta evidencia registra resultados sanitizados y versiones de herramientas.
 
-La prueba WSS se ejecutó desde Node en Compute. Quedan por comprobar el acceso WSS desde la red del navegador del participante y la transcripción con micrófono. La política utilizada administra la familia Speech en un compartimento, con la granularidad documentada en la guía.
+La prueba automatizada WSS se ejecutó desde Node en Compute. La política utilizada administra la familia Speech en un compartimento, con la granularidad documentada en la guía.
+
+### Dictado confirmado por el participante
+
+El 30 de noviembre de 2026, el participante probó la aplicación desde su navegador mediante el túnel SSH al backend desplegado en Compute. Confirmó que el dictado con micrófono funciona y que el texto aparece correctamente usando el flujo de Instance Principal. Esta evidencia es una confirmación funcional reportada por el participante. La precisión, la latencia y la capacidad para múltiples usuarios requieren mediciones específicas.
 
 ### Validación local previa
 

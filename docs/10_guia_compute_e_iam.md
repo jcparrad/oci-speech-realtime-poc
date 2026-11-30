@@ -1,6 +1,6 @@
 # Preparación guiada de Compute e IAM
 
-La rama implementa Instance Principal y cuenta con validación local, emisión real de sesión y conexión WSS desde Compute. La prueba de dictado con micrófono en el navegador sigue pendiente. Esta guía recoge el procedimiento de preparación revisado con el operador. Todos los nombres y rangos de red son ejemplos genéricos. Sustituir los marcadores únicamente en la consola o configuración privada. Consultar los resultados en la [evidencia de validación](04_fuentes_y_validacion.md).
+La rama implementa Instance Principal y cuenta con validación local, emisión real de sesión y conexión WSS desde Compute. El participante confirmó que el dictado con micrófono en su navegador funciona y muestra el texto. Esta guía recoge el procedimiento de preparación revisado con el operador. Todos los nombres y rangos de red son ejemplos genéricos. Sustituir los marcadores únicamente en la consola o configuración privada. Consultar los resultados en la [evidencia de validación](04_fuentes_y_validacion.md).
 
 ## Cómo trabajaremos
 

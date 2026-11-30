@@ -71,4 +71,4 @@ Esta PoC permite un dictado por interfaz y limita globalmente la emisión a una 
 - [Oracle: SDK web de Speech realtime](https://github.com/oracle/oci-ai-speech-realtime-web-sdk).
 - [Configuración de esta PoC](../src/shared/settings.ts), [emisión del token](../src/server/auth.ts) y [conexión](../src/client/connection.ts).
 
-Actualizado el 30 de noviembre de 2026. Se validaron la emisión real de sesión mediante Instance Principal y la conexión WSS desde Compute con silencio sintético. La transcripción con micrófono en el navegador sigue pendiente. Consultar la [evidencia de validación](04_fuentes_y_validacion.md) y la [guía de configuración](10_guia_compute_e_iam.md).
+Actualizado el 30 de noviembre de 2026. Se validaron la emisión real de sesión mediante Instance Principal y la conexión WSS desde Compute con silencio sintético. El participante confirmó que el dictado con micrófono en su navegador funciona y muestra el texto. Consultar la [evidencia de validación](04_fuentes_y_validacion.md) y la [guía de configuración](10_guia_compute_e_iam.md).
