@@ -2,7 +2,24 @@
 
 ## Rama Instance Principal: validación del 30 de noviembre de 2026
 
-Esta rama implementa exclusivamente Instance Principal en OCI Compute. No se ha conectado al tenant ni se ha probado una sesión real desde Compute. Las comprobaciones del agente descritas aquí son locales, con configuración sintética y dobles de proveedor/Speech. La confirmación histórica del dictado con API key no acredita esta nueva autenticación.
+Esta rama implementa exclusivamente Instance Principal en OCI Compute. Se completaron las validaciones locales y la prueba remota descrita a continuación, autorizada expresamente por el operador. La prueba de dictado con micrófono en el navegador sigue pendiente.
+
+### Validación real en Compute
+
+En Oracle Linux 9.8 ARM64, con Node.js 24.21.0, npm 11.19.0 y Git 2.52.0, se desplegó la revisión `68a7fdc` de esta rama.
+
+- Instalación nueva con `npm ci --no-audit --no-fund`, comprobación de tipos, las 23 pruebas automatizadas y compilación completadas.
+- Auditoría npm del registro público completada con cero vulnerabilidades conocidas reportadas en esa consulta.
+- Servicio activo bajo una cuenta dedicada sin privilegios administrativos, escuchando en `127.0.0.1:8000`.
+- Página y configuración HTTP respondieron con estado 200 desde la VM. El túnel SSH desde el Mac también devolvió 200 para la página.
+- El endpoint de sesión devolvió HTTP 200 y los campos esperados mediante la identidad real de la instancia. El token se procesó en memoria.
+- La clase de conexión de la aplicación recibió el evento real `CONNECT` desde Speech por WSS. Se enviaron cinco paquetes de silencio PCM sintético y una solicitud de resultado final, sin errores observados durante la espera de cierre de la prueba.
+
+Se preparó un `.env` privado con permisos `600`, usando el compartimento de la instancia obtenido de metadata. SSH utilizó la clave local autorizada por el operador. Los certificados y tokens de Instance Principal fueron gestionados por el SDK. Esta evidencia registra resultados sanitizados y versiones de herramientas.
+
+La prueba WSS se ejecutó desde Node en Compute. Quedan por comprobar el acceso WSS desde la red del navegador del participante y la transcripción con micrófono. La política utilizada administra la familia Speech en un compartimento, con la granularidad documentada en la guía.
+
+### Validación local previa
 
 En macOS arm64, Node 24.7.0, npm 11.6.2 y dependencias instaladas coincidentes con el lockfile:
 
@@ -22,7 +39,7 @@ No se abrieron `.env`, config, claves ni credenciales reales. El servidor escuch
 - [Oracle Web SDK](https://docs.oracle.com/en-us/iaas/digital-assistant/doc/features-oracle-web.html): servidor que obtiene el JWT de Speech usando Instance Principal.
 - [Referencia TypeScript](https://docs.oracle.com/en-us/iaas/tools/typescript/latest/classes/_common_lib_auth_instance_principals_authentication_detail_provider_.instanceprincipalsauthenticationdetailsproviderbuilder.html): builder contrastado con `oci-common` instalado 2.147.0.
 
-Las pruebas remotas del agente se concretarán cuando el usuario prepare Compute y acuerde el acceso. La prueba de micrófono será del usuario. Sigue la [guía de OCI](10_guia_compute_e_iam.md) paso a paso después de aceptar la entrega local.
+La prueba de micrófono corresponde al usuario. La instalación y los pasos de acceso están en la [guía de OCI](10_guia_compute_e_iam.md).
 
 ## Evidencia histórica de la versión con API key
 

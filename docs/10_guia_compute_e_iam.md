@@ -1,6 +1,6 @@
 # Preparación guiada de Compute e IAM
 
-La rama implementa Instance Principal y tiene validaciones locales. La prueba real en Compute sigue pendiente. Esta guía recoge el procedimiento de preparación revisado con el operador. Todos los nombres y rangos de red son ejemplos genéricos. Sustituir los marcadores únicamente en la consola o configuración privada.
+La rama implementa Instance Principal y cuenta con validación local, emisión real de sesión y conexión WSS desde Compute. La prueba de dictado con micrófono en el navegador sigue pendiente. Esta guía recoge el procedimiento de preparación revisado con el operador. Todos los nombres y rangos de red son ejemplos genéricos. Sustituir los marcadores únicamente en la consola o configuración privada. Consultar los resultados en la [evidencia de validación](04_fuentes_y_validacion.md).
 
 ## Cómo trabajaremos
 
@@ -137,7 +137,71 @@ El operador actualiza el sistema y prepara Node.js 24.x, npm y Git por el proced
 
 Para probar esta rama, seleccionar `feature/instance-principal` del repositorio remoto y registrar la revisión exacta que se desplegará. También se puede transferir el paquete revisado por lista permitida. El `.env` se creará en destino con región y compartimento. Las claves, los logs y el audio permanecen en las ubicaciones privadas del operador.
 
-Resultado esperado: versión de Node correcta, revisión identificada, instalación reproducible desde lockfile y app escuchando en `127.0.0.1:8000`. Los comandos de despliegue se concretarán con la imagen y la entrega elegidas; no ejecutar el código anterior esperando Instance Principal.
+Se espera Node.js 24.x, una revisión identificada de la rama, instalación desde lockfile y la aplicación escuchando en `127.0.0.1:8000`. El siguiente recorrido concreta esos pasos para Oracle Linux 9 ARM64.
+
+### Instalar en Oracle Linux 9 ARM64
+
+El operador puede ejecutar este recorrido en una VM nueva. Los pasos con `sudo` preparan el sistema. La cuenta `speechpoc` ejecuta la aplicación.
+
+```sh
+sudo dnf module list nodejs
+sudo dnf -y module install nodejs:24/common
+sudo dnf -y install git
+node --version
+npm --version
+git --version
+```
+
+Confirmar que Node pertenece a la versión mayor 24. Este procedimiento usa el módulo oficial disponible para la imagen validada. [Paquetes Node.js de Oracle Linux](https://yum.oracle.com/oracle-linux-nodejs.html).
+
+Antes de crear la cuenta y el directorio, comprobar si ya existe una instalación. En una VM nueva, preparar la cuenta dedicada y descargar la rama.
+
+```sh
+sudo useradd --system --create-home --home-dir /opt/speech-poc --shell /sbin/nologin speechpoc
+sudo -u speechpoc git clone --branch feature/instance-principal --single-branch https://github.com/jcparrad/oci-speech-realtime-poc.git /opt/speech-poc/app
+sudo -u speechpoc sh -c 'cd /opt/speech-poc/app && git rev-parse HEAD && npm ci --no-audit --no-fund && npm run check && npm test && npm run build'
+```
+
+Preparar `/opt/speech-poc/app/.env` con los dos campos del paso 5, asignar su propietario a `speechpoc:speechpoc` y permisos `600`. Introducir el compartimento autorizado en la configuración privada de la VM. El operador también puede obtener ese identificador desde metadata de su propia instancia, manteniéndolo dentro del entorno.
+
+### Mantener la aplicación activa
+
+En la instalación validada se configuró `/etc/systemd/system/speech-poc.service` con el siguiente contenido. Este servicio inicia la aplicación al arrancar la VM y la reinicia si termina con error.
+
+```ini
+[Unit]
+Description=OCI Speech realtime PoC
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=speechpoc
+Group=speechpoc
+WorkingDirectory=/opt/speech-poc/app
+ExecStart=/usr/bin/node /opt/speech-poc/app/dist/server/main.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Activar y comprobar el servicio después de preparar la configuración privada.
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now speech-poc.service
+systemctl is-active speech-poc.service
+ss -ltn 'sport = :8000'
+```
+
+Se espera `active` y una escucha en `127.0.0.1:8000`. Para detener la aplicación y desactivar su arranque automático, el operador puede usar `sudo systemctl disable --now speech-poc.service`.
 
 ## Paso 7: túnel y pruebas
 
@@ -148,6 +212,15 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 <ALIAS_SSH_P
 ```
 
 El usuario abre `http://127.0.0.1:8000`. El alias y la clave privada permanecen en su configuración local. Bastion puede requerir un comando o ProxyCommand adicional obtenido de su sesión; se adaptará cuando se elija esa modalidad. Referencia de acceso: [Connecting to an Instance](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/accessinginstance.htm).
+
+Para una conexión directa desde macOS con clave descargada, sustituir los marcadores en la terminal privada del operador.
+
+```sh
+chmod 600 <RUTA_CLAVE_SSH_PRIVADA>
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 -i <RUTA_CLAVE_SSH_PRIVADA> opc@<IP_PUBLICA_VM>
+```
+
+Mantener esa terminal abierta mientras se utiliza la aplicación. Detener el túnel con `Ctrl+C` al terminar. El puerto local 8000 debe estar disponible antes de abrir el túnel.
 
 El usuario verificará desde Compute la app y la obtención del token, sin imprimirlo ni persistirlo. También comprobará micrófono, WSS y dictado ficticio. No usar `curl` que imprima la respuesta del endpoint de sesión, `set -x`, volcados de variables ni trazas detalladas del SDK.
 
