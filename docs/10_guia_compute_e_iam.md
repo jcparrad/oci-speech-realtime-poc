@@ -72,23 +72,58 @@ La carpeta local `api_keys_ocisicecom/` está excluida por nombre en el `.gitign
 
 ## Paso 4: crear el grupo dinámico
 
-En **Identity & Security → Domains**, abrir el dominio de identidad correspondiente, seleccionar **Dynamic groups → Create dynamic group** y crear `speech-poc-dg`. La regla siguiente identifica una única instancia como miembro. En consolas con una organización distinta de IAM, localizar directamente **Dynamic groups**.
-
-Regla de ejemplo, que el usuario completa con el OCID real de la instancia:
+1. Abrir **Compute → Instances → speech-poc-vm** y confirmar el estado **Running**.
+2. Buscar **OCID** en los detalles de la instancia y pulsar **Copy**.
+3. En otra pestaña, abrir **Identity & Security → Domains** y seleccionar el dominio correspondiente, por ejemplo **Default**.
+4. Abrir **Dynamic groups → Create dynamic group**. En consolas con una organización distinta de IAM, localizar directamente **Dynamic groups**.
+5. En **Name**, escribir `speech-poc-dg`.
+6. En **Description**, escribir `VM para la PoC de Speech`.
+7. En **Matching rules**, copiar la siguiente regla.
 
 ```text
 instance.id = '<OCID_INSTANCIA>'
 ```
 
-Es un **grupo dinámico de recursos**, no un grupo de usuarios. Resultado esperado: grupo creado con la regla revisada. Fuente: [reglas de pertenencia](https://docs.oracle.com/en-us/iaas/Content/Identity/dynamicgroups/Writing_Matching_Rules_to_Define_Dynamic_Groups.htm).
+Dentro del formulario de OCI, seleccionar `<OCID_INSTANCIA>` y pegar el OCID copiado en el paso 2. Conservar las comillas simples alrededor del identificador y pulsar **Create**. Esta regla identifica una única VM como miembro del grupo dinámico.
+
+Resultado esperado, grupo creado con la regla revisada. Las instrucciones de creación y pertenencia se encuentran en la documentación de OCI. [Crear grupo dinámico](https://docs.oracle.com/en-us/iaas/Content/Identity/dynamicgroups/To_create_a_dynamic_group.htm), [reglas de pertenencia](https://docs.oracle.com/en-us/iaas/Content/Identity/dynamicgroups/Writing_Matching_Rules_to_Define_Dynamic_Groups.htm).
 
 ## Paso 5: conceder acceso a Speech
 
-El administrador crea la política en un ámbito que pueda conceder permisos sobre el compartimento destino. Copiar únicamente tras sustituir los placeholders en la consola:
+El administrador crea la política en un ámbito que pueda conceder permisos sobre el compartimento destino. Para conceder acceso en el compartimento de esta PoC, completar este recorrido en la consola.
+
+1. Abrir `speech-poc-dg` y copiar su OCID a una nota privada temporal.
+2. Abrir **Identity & Security → Compartments → speech-poc** y copiar el OCID del compartimento a la misma nota privada.
+3. Abrir **Identity & Security → Policies**, seleccionar el compartimento `speech-poc` y pulsar **Create policy**.
+4. En **Name**, escribir `speech-poc-instance-principal-policy`.
+5. En **Description**, escribir `Acceso de la VM de la PoC a Speech en su compartimento`.
+6. Confirmar el compartimento destino en el formulario.
+7. En **Policy Builder**, activar **Show manual editor** y copiar la siguiente sentencia.
 
 ```text
 Allow dynamic-group id <OCID_GRUPO_DINAMICO> to manage ai-service-speech-family in compartment id <OCID_COMPARTIMENTO_SPEECH>
 ```
+
+Dentro del editor de OCI, sustituir `<OCID_GRUPO_DINAMICO>` por el identificador copiado del grupo y `<OCID_COMPARTIMENTO_SPEECH>` por el identificador copiado del compartimento. Reemplazar cada marcador completo, incluidos sus signos `<` y `>`. Pulsar **Create**.
+
+### Dónde se utiliza cada identificador
+
+| Identificador | Dónde se copia en OCI | Dónde se utiliza |
+| --- | --- | --- |
+| OCID de la VM | Compute → Instances → detalles de la VM | Regla de pertenencia del grupo dinámico, entre comillas simples |
+| OCID del grupo dinámico | Domains → dominio → Dynamic groups → detalles del grupo | Sentencia de la política, después de dynamic-group id |
+| OCID del compartimento | Compartments → detalles del compartimento | Sentencia de la política y OCI_COMPARTMENT_ID del .env privado de la app |
+
+Los identificadores reales se completan en OCI y en la configuración privada de la instalación. El repositorio compartido conserva los marcadores de esta guía.
+
+En la carpeta de la aplicación dentro de la VM, el usuario creará un archivo `.env` con permisos `600` y estos dos campos.
+
+```dotenv
+OCI_REGION=sa-bogota-1
+OCI_COMPARTMENT_ID=<OCID_COMPARTIMENTO_SPEECH>
+```
+
+Sustituir el marcador del compartimento al preparar esa instalación. `.env` está excluido de Git. `.env.example` contiene la plantilla compartida. La aplicación obtiene la identidad de la instancia mediante el SDK de OCI.
 
 Es una **política candidata amplia dentro de Speech y de un compartimento**, no el permiso mínimo exacto certificado. La documentación oficial admite sujetos dynamic-group y el agregado `ai-service-speech-family`, pero su tabla no identifica específicamente `CreateRealtimeSessionToken`. Se verificará el resultado en la prueba autorizada; no ampliar a toda la tenancy si falla. No añadir `manage all-resources`, `any-user` ni permisos de Object Storage a este flujo en vivo. Referencia: [About Speech Policies](https://docs.oracle.com/en-us/iaas/Content/speech/using/policies.htm).
 
