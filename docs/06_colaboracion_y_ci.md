@@ -1,10 +1,10 @@
 # Colaboración y CI
 
-## Validación automatizada preparada
+## Validación automatizada
 
-El workflow [ci.yml](../.github/workflows/ci.yml) se ejecutará con push, pull request o activación manual en el repositorio público. Usa un runner efímero de GitHub, Ubuntu 24.04 y Node 24. Instala mediante lockfile, comprueba tipos, compila, ejecuta pruebas sintéticas y comprueba que el empaquetador puede generar su entrega por lista explícita.
+El workflow [ci.yml](../.github/workflows/ci.yml) se ejecuta con push, pull request o activación manual en el repositorio público. Usa un runner efímero de GitHub, Ubuntu 24.04 y Node 24. Instala mediante lockfile, comprueba tipos, compila, ejecuta pruebas sintéticas y comprueba que el empaquetador puede generar su entrega por lista explícita.
 
-Este archivo describe configuración preparada; no afirma una ejecución exitosa en GitHub. La [validación limpia local y el escáner dedicado](04_fuentes_y_validacion.md) están registrados por separado. Las pruebas reales de micrófono y OCI corresponden al participante.
+El CI del merge de Instance Principal a `main`, revisión `c0468e1`, terminó correctamente el 30 de noviembre de 2026. Cada cambio posterior necesita sus propias comprobaciones. La instalación, las pruebas reales en Compute y el dictado confirmado por el participante están registrados en la evidencia de validación. [Ejecución del merge](https://github.com/jcparrad/oci-speech-realtime-poc/actions/runs/46506713233), [evidencia](04_fuentes_y_validacion.md).
 
 ## Revisión de contenido público
 

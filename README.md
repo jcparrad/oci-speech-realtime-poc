@@ -10,38 +10,28 @@ El navegador abre la interfaz mediante un túnel SSH al backend en Compute. Al i
 - [Diseño de Instance Principal](docs/09_diseno_instance_principal.md).
 - [Preparación guiada de Compute, red, grupo dinámico y políticas IAM](docs/10_guia_compute_e_iam.md).
 
-## Preparar y ejecutar
+## Por dónde empezar
 
-Primero sigue la guía de Compute. Necesitas una instancia autorizada en `sa-bogota-1`, Node.js 24.x, npm y una revisión aprobada de **esta rama**. La rama local no estará disponible en GitHub hasta publicar sus cambios; el `main` anterior tiene otra autenticación. El código público no incluye configuración del tenant.
+Elige el recorrido que corresponde al estado de tu instalación.
 
-Desde la raíz de la app en Compute:
+| Tu situación | Recorrido |
+| --- | --- |
+| Vas a instalar desde cero | Sigue la [guía de Compute e IAM](docs/10_guia_compute_e_iam.md), desde el compartimento hasta el servicio y el túnel SSH |
+| La VM y la aplicación ya están preparadas | Comprueba el [servicio de la aplicación](docs/10_guia_compute_e_iam.md#mantener-la-aplicación-activa), abre el [túnel SSH](docs/10_guia_compute_e_iam.md#paso-7-túnel-y-pruebas) y realiza la [prueba de dictado](docs/02_prueba_manual.md) |
+| Vas a dar acceso a otro participante | Sigue la [guía de entrega y acceso](docs/03_entrega_companero.md) |
+| Quieres revisar el código o contribuir | Consulta [Contribuir](CONTRIBUTING.md) y la [validación automatizada](docs/06_colaboracion_y_ci.md) |
 
-```sh
-npm ci
-npm run check
-npm test
-npm run build
-```
+La versión con Instance Principal está integrada en `main`. Para instalarla necesitas una instancia OCI Compute en Bogotá (`sa-bogota-1`), permisos IAM, Node.js 24.x, npm y acceso SSH. La guía detalla dónde preparar cada recurso y archivo.
 
-Prepara manualmente `.env` con solo región y compartimento siguiendo [configuración](docs/01_credenciales.md). No sobrescribas ni reutilices un `.env` anterior con campos de API key. Después:
+## Usar una instalación preparada
 
-```sh
-npm start
-```
+El operador mantiene la aplicación activa en Compute. Desde tu equipo, abre el túnel SSH indicado en la guía. En el navegador abre **http://127.0.0.1:8000**, pulsa **Iniciar dictado**, permite el micrófono y espera **Escuchando**. Dicta contenido ficticio y revisa el texto al detener. Los resultados esperados y errores frecuentes están en la [prueba manual](docs/02_prueba_manual.md).
 
-En el equipo del participante, con el alias SSH preparado según la guía:
-
-```sh
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 <ALIAS_SSH_PREPARADO>
-```
-
-Abre **http://127.0.0.1:8000** en Chrome o Edge, pulsa **Iniciar dictado**, permite el micrófono y espera **Escuchando**. Usa contenido ficticio y revisa el texto al detener. El túnel no transporta el audio: el navegador necesita salida WSS directa a Speech.
-
-El servidor escucha solo en loopback. Abrir la página no obtiene un token ni confirma acceso OCI. La identidad de instancia se inicializa al solicitar la sesión. Detén tu servidor y el túnel con `Ctrl+C` en sus terminales.
+La aplicación escucha en `127.0.0.1:8000` dentro de Compute. El túnel da acceso a esa dirección desde tu equipo. El navegador también necesita salida WSS directa a Speech para transmitir audio y recibir texto. Al terminar, detén el dictado y cierra el túnel. El operador administra el servicio de la VM.
 
 ## Validación y ayuda
 
-Los tests automatizados usan datos sintéticos y no contactan OCI. El backend real requiere Compute; no hay modo local alternativo de autenticación. El acceso real mediante Instance Principal y el dictado desde este despliegue aún no se han probado. Consulta [fuentes y validación](docs/04_fuentes_y_validacion.md).
+Se completaron las 23 pruebas automatizadas, la compilación, la emisión real de sesión mediante Instance Principal y una conexión WSS desde Compute. El participante confirmó que el dictado en su navegador funciona y muestra el texto. El CI del merge a `main` también terminó correctamente. Consulta las versiones, la fecha y el alcance de cada comprobación en [fuentes y validación](docs/04_fuentes_y_validacion.md).
 
 - [Prueba manual y errores frecuentes](docs/02_prueba_manual.md).
 - [Instalación para otro participante](docs/03_entrega_companero.md).

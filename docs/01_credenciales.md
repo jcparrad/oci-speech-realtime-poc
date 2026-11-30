@@ -34,4 +34,4 @@ Si ejecutas el backend en un portátil, podrás validar archivos y build, pero n
 - [OCI: Instance Principals](https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/callingservicesfrominstances.htm).
 - [Diseño y límites de la PoC](09_diseno_instance_principal.md).
 
-Después sigue la [prueba manual](02_prueba_manual.md). La obtención real de un token y el dictado desde Compute aún no han sido verificados.
+Después de configurar el servicio y abrir el túnel SSH, sigue la [prueba manual](02_prueba_manual.md). La emisión real de sesión se comprobó desde Compute y el participante confirmó el dictado desde su navegador. Las versiones y el alcance de esas comprobaciones están en la [evidencia de validación](04_fuentes_y_validacion.md).

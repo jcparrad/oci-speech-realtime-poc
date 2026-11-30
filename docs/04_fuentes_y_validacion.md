@@ -23,6 +23,10 @@ La prueba automatizada WSS se ejecutó desde Node en Compute. La política utili
 
 El 30 de noviembre de 2026, el participante probó la aplicación desde su navegador mediante el túnel SSH al backend desplegado en Compute. Confirmó que el dictado con micrófono funciona y que el texto aparece correctamente usando el flujo de Instance Principal. Esta evidencia es una confirmación funcional reportada por el participante. La precisión, la latencia y la capacidad para múltiples usuarios requieren mediciones específicas.
 
+### Integración y CI
+
+La versión de Instance Principal se integró en `main` mediante la revisión `c0468e1`. El CI de ese merge terminó correctamente el 30 de noviembre de 2026. Las comprobaciones de cada revisión posterior se consultan en su propio PR o ejecución. [CI del merge](https://github.com/jcparrad/oci-speech-realtime-poc/actions/runs/46506713233).
+
 ### Validación local previa
 
 En macOS arm64, Node 24.7.0, npm 11.6.2 y dependencias instaladas coincidentes con el lockfile:
@@ -32,7 +36,7 @@ En macOS arm64, Node 24.7.0, npm 11.6.2 y dependencias instaladas coincidentes c
 - Comparación offline: 54 paquetes instalados coinciden en versión con el lockfile; otras 25 entradas no están instaladas, incluidas variantes opcionales. No se cambiaron dependencias ni el lockfile.
 - Instalación nueva mediante `npm ci` en una copia permitida: **no completada**. Las descargas de registry.npmjs.org agotaron el tiempo tanto en ejecución normal como en el reintento autorizado fuera del sandbox; npm terminó con `Exit handler never called!`. Los resultados de tipos/tests/build corresponden a las dependencias ya instaladas, no a una instalación limpia exitosa.
 - No se pudo renovar la auditoría de vulnerabilidades de npm en esta ejecución. Los ceros del registro histórico inferior no describen el estado actual. Reintentar instalación y auditoría desde una red con acceso al registro antes de considerar la instalación reproducida.
-- Se añadió una guarda heurística de contenido público, un hook opcional que exige Gitleaks y un job CI independiente de OCI. El workflow no se ha ejecutado en GitHub para estos cambios. Revisar el [informe de publicación](11_revision_publicacion_segura.md) para escaneo, inventario y límites.
+- Se añadió una guarda heurística de contenido público, un hook opcional que exige Gitleaks y un job CI independiente de OCI. Al realizar esta validación local inicial todavía faltaba ejecutar el workflow en GitHub. La sección de integración registra la ejecución posterior. Revisar el [informe de publicación](11_revision_publicacion_segura.md) para escaneo, inventario y límites.
 
 No se abrieron `.env`, config, claves ni credenciales reales. El servidor escucha en loopback y el flujo previsto de acceso es un túnel SSH privado; audio directo navegador–Speech por WSS.
 

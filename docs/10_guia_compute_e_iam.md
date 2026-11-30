@@ -125,7 +125,7 @@ OCI_COMPARTMENT_ID=<OCID_COMPARTIMENTO_SPEECH>
 
 Sustituir el marcador del compartimento al preparar esa instalación. `.env` está excluido de Git. `.env.example` contiene la plantilla compartida. La aplicación obtiene la identidad de la instancia mediante el SDK de OCI.
 
-Es una **política candidata amplia dentro de Speech y de un compartimento**, no el permiso mínimo exacto certificado. La documentación oficial admite sujetos dynamic-group y el agregado `ai-service-speech-family`, pero su tabla no identifica específicamente `CreateRealtimeSessionToken`. Se verificará el resultado en la prueba autorizada; no ampliar a toda la tenancy si falla. No añadir `manage all-resources`, `any-user` ni permisos de Object Storage a este flujo en vivo. Referencia: [About Speech Policies](https://docs.oracle.com/en-us/iaas/Content/speech/using/policies.htm).
+Esta política permitió obtener sesiones reales en la instalación validada y concede administración de la familia Speech en un compartimento. La documentación oficial admite sujetos dynamic-group y el agregado `ai-service-speech-family`, pero su tabla no identifica específicamente `CreateRealtimeSessionToken`. La granularidad mínima exacta para esa operación sigue pendiente de confirmar. Consultar el alcance de los permisos en la referencia oficial. [About Speech Policies](https://docs.oracle.com/en-us/iaas/Content/speech/using/policies.htm).
 
 El OCID de compartimento configurado en la app deberá ser el autorizado por la política. Si la regla de pertenencia se modifica, Oracle indica prever aproximadamente una hora para que tenga efecto; no prometer propagación inmediata. [Actualización de grupos dinámicos](https://docs.oracle.com/en-us/iaas/Content/Identity/dynamicgroups/Updating_Dynamic_Groups.htm).
 
@@ -238,4 +238,4 @@ Resultado esperado: comprobaciones separadas de configuración, identidad, autor
 
 Registrar solo éxito o código de error sanitizado. Al terminar, el operador revisará qué recursos se pueden apagar o retirar, incluida la política de prueba y el almacenamiento que siga facturando.
 
-El siguiente paso es preparar el entorno tras aceptar la validación local de la rama. Cuando llegue la preparación del tenant, empezaremos juntos por el paso 1 y no se solicitarán todos los datos del entorno por adelantado.
+Para una instalación nueva, empieza por el paso 1 de esta guía. Si la instalación ya está preparada, comprueba el servicio, abre el túnel del paso 7 y sigue la [prueba de dictado](02_prueba_manual.md).

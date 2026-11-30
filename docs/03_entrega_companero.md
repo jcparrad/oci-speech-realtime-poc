@@ -27,7 +27,7 @@ No abras la interfaz por HTTP a una IP remota ni abras su puerto al público. El
 
 Desde la raíz, el mantenedor ejecuta `python3 scripts/empaquetar.py`. La lista está en `config/archivos_distribucion.json`; no comprimir toda la carpeta. El ZIP, inventario y SHA-256 quedan en `distribucion_local/`, ignorada. Un hash permite comprobar integridad frente a una referencia confiable; no autentica al remitente por sí solo.
 
-Antes de compartir, seguir la [revisión de seguridad](11_revision_publicacion_segura.md), comprobar historial y el estado de trabajo permitido. No adjuntar `.env`, configuración real, claves, tokens, logs, audio o relatos. Las pruebas de esta rama son locales; no presentar el ZIP como evidencia de transcripción real en Compute.
+Antes de compartir, seguir la [revisión de seguridad](11_revision_publicacion_segura.md), comprobar historial y el estado de trabajo permitido. La entrega contiene código y plantillas genéricas. La [evidencia de validación](04_fuentes_y_validacion.md) registra las pruebas locales, la sesión real desde Compute y el dictado confirmado por el participante. Cada instalación necesita su propia configuración y comprobación de acceso.
 
 ## Solicitar ayuda
 
