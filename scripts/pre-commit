@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+python3 scripts/revisar_publicacion.py --staged
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo 'Instala Gitleaks 8.x para completar la revision local antes del commit.' >&2
+  exit 1
+fi
+gitleaks git --staged --redact=100 --no-banner --log-level error .

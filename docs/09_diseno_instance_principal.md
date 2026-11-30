@@ -1,6 +1,6 @@
 # Diseño de la PoC con Instance Principal
 
-Estado: diseño aprobado como alcance, pendiente de implementación. Esta guía describe el comportamiento objetivo de la rama `feature/instance-principal`; el código existente todavía usa API key. No ejecutar el inicio rápido anterior esperando Instance Principal hasta completar la adaptación.
+Estado: diseño implementado en la rama `feature/instance-principal`, con validación local; falta prueba real desde Compute. No usar instrucciones de API key del main anterior con esta rama.
 
 ## Objetivo y recorrido
 
@@ -25,7 +25,7 @@ El túnel transporta la interfaz y la solicitud de token. El audio y texto del W
 
 Oracle documenta un servidor que obtiene el JWT de Speech y recomienda Instance Principal para autenticarlo en su [integración de Speech del Web SDK](https://docs.oracle.com/en-us/iaas/digital-assistant/doc/features-oracle-web.html). Es evidencia del patrón, sin requerir Digital Assistant como componente de esta PoC.
 
-## Contrato que se implementará
+## Contrato implementado
 
 | Elemento | Decisión de esta PoC |
 | --- | --- |
@@ -48,14 +48,14 @@ La identidad de la instancia identifica al backend, no a cada persona que dicta.
 
 La política candidata y su limitación están en la [guía de configuración](10_guia_compute_e_iam.md). No se crearán buckets ni permisos de almacenamiento para este flujo. No se añade conservación de audio, medición de calidad ni atribución individual de consumo.
 
-## Adaptación prevista de archivos
+## Archivos adaptados
 
 - `src/server/config.ts`, `auth.ts` y `main.ts`: eliminar carga de claves y passphrase, validar configuración y construir proveedor de instancia bajo demanda.
 - `.env.example`, README, alcance y guías: reemplazar instrucciones operativas de API key. Retirar `config/oci-config.example` de la rama y del inventario. Conservar evidencia histórica claramente rotulada.
 - Pruebas: configuración válida/inválida, identidad no disponible, ausencia de fallback, emisión de sesión con dobles y errores sanitizados. Ninguna prueba de CI contactará OCI.
-- Documentación e imágenes: la lámina antigua de autorización y las etiquetas de backend local necesitan actualización en la implementación para evitar contradicciones.
+- Documentación e imágenes: los diagramas de autorización y recorrido se mantienen como Mermaid, sin rótulos antiguos de API key; los PNG generales de endpoint y concurrencia se conservan.
 - Empaquetador e inventario: actualizar instrucciones generadas, incluir guías nuevas y conservar distribución por lista permitida.
 
 ## Validación y siguiente paso
 
-Esta entrega valida el diseño y la documentación. No prueba obtención de token, WSS ni transcripción. La siguiente fase implementará estos contratos y ejecutará tipos, tests y build localmente. Después, el usuario preparará OCI siguiendo la guía, con acompañamiento paso a paso; las pruebas del agente desde Compute necesitarán el destino y alcance acordados.
+La implementación cuenta con pruebas locales con dobles de proveedor y Speech; no acredita obtención de token, WSS ni transcripción reales. El usuario preparará OCI siguiendo la guía con acompañamiento paso a paso. Las pruebas del agente desde Compute necesitarán el destino y alcance acordados.

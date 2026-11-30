@@ -1,69 +1,32 @@
-# Publicar y compartir el repositorio
+# Publicar cambios en el repositorio existente
 
-Esta guía corresponde al propietario. Publica únicamente el proyecto genérico ya revisado. Cada participante ejecutará su copia local y usará sus propias credenciales OCI. Publicar el código no despliega el backend ni crea un servicio compartido.
+El [repositorio](https://github.com/jcparrad/oci-speech-realtime-poc) ya es público. Esta guía se refiere a publicar una rama revisada, no a crear otro remoto ni a desplegar la aplicación. El mantenedor autoriza por separado commits, push y PR.
 
-## 1. Comprobar raíz y contenido local
+## Verificar raíz y rama
 
-Abre una terminal dentro de `oci-speech-realtime-poc/`. Esta carpeta debe tener su propio `.git`. Antes de añadir archivos, crear un remote o hacer push:
+Desde `oci-speech-realtime-poc/`, confirmar que la raíz Git es el subrepositorio independiente:
 
 ```sh
-pwd
 git rev-parse --show-toplevel
-git status --short
 git remote -v
+git status --short --branch
 ```
 
-La raíz mostrada por Git debe coincidir con esta carpeta, y no con un proyecto padre. Si no coincide o no existe `.git` propio, detente y revisa la ubicación. No copies el `.git` de otro proyecto ni publiques ramas o historial ajenos.
+Trabajar en `feature/instance-principal`; no publicar el proyecto privado contenedor ni reconfigurar el remoto. Antes del commit revisar los archivos individuales y el índice. La plantilla `.env.example` conserva placeholders; no se versionan datos del despliegue. Seguir la [revisión de seguridad](11_revision_publicacion_segura.md), incluido historial y contenido ya público.
 
-Revisa los archivos versionados con `git ls-files` y confirma que no contienen `.env` personal, `.secrets/`, `api_keys/`, privadas, tokens, grabaciones, logs o transcripciones personales. Las plantillas `.env.example` y `config/oci-config.example` deben conservar placeholders. Revisa el índice con `git diff --cached --stat` y `git diff --cached`; ejecuta `git diff --cached --check` antes del commit.
+## Revisar y publicar solo con autorización
 
-## 2. Confirmar identidad y primer commit
+Comprobar tipos, pruebas, build, escaneo, enlaces y paquete por lista permitida. Confirmar que el autor y el correo del commit sean deliberadamente públicos. No usar force push ni incluir archivos ignorados. El responsable puede activar el [hook local](../scripts/pre-commit) siguiendo [Contribuir](../CONTRIBUTING.md).
 
-El autor previsto es Juan Parra y el código propio usa [MIT](../LICENSE). El email de los commits será visible en el historial: configura localmente tu dirección noreply exacta de GitHub si quieres conservar privado tu correo personal. Está en Settings → Emails; no publiques contraseñas ni tokens.
+Después de autorizar el push, publicar únicamente la rama revisada; no main ni todas las referencias. Autenticarse por el mecanismo habitual de GitHub sin añadir credenciales al proyecto. Un rechazo de push protection se resuelve, no se elude. Crear el PR solo con autorización, indicando cambio de despliegue, validación local y pruebas OCI aún no realizadas.
 
-No copies una dirección de ejemplo ni asumas que nombre de usuario y email noreply tienen siempre el mismo formato. Configura `user.name` y `user.email` solo en este repositorio y revisa sus valores antes del primer commit. No cambies la identidad global del equipo para este proyecto.
+## Comprobar el remoto y entregar
 
-Cuando contenido e identidad estén aprobados, el primer commit puede llamarse `feat: add local OCI Speech realtime PoC`. Comprueba después que el historial pertenece únicamente a esta copia y ejecuta el escaneo dedicado del historial nuevo. No uses force-push para resolver una publicación inicial mal preparada.
+El mantenedor comprueba CI, reportes privados, secret scanning, push protection y alertas según [colaboración](06_colaboracion_y_ci.md). Una ejecución local correcta no demuestra que Actions haya pasado ni que esos controles estén habilitados.
 
-## 3. Crear el repositorio vacío en GitHub
+Compartir URL y revisión exacta junto a [instalación](03_entrega_companero.md). Publicar código no crea una instancia, no concede permisos IAM ni despliega un servidor. Cada entorno requiere su propia preparación. No usar GitHub Pages como sustituto del backend Node.
 
-Desde tu cuenta personal, crea un repositorio llamado `oci-speech-realtime-poc`. Comprueba propietario y visibilidad. Para cargar esta copia existente, no añadas desde GitHub README, licencia ni `.gitignore`: ya existen localmente.
+## Referencias
 
-Puedes mantener el remoto privado durante la comprobación final y cambiarlo a público después de aceptar el contenido. Una vez público, otros pueden conservar clones o forks. El cambio posterior a privado no retira esas copias.
-
-## 4. Conectar y publicar
-
-Copia la URL HTTPS o SSH exacta de tu repositorio nuevo. No incluyas contraseñas, PAT ni otros secretos en la URL. Confirma que `origin` no existe todavía; después, desde la raíz verificada:
-
-```sh
-git remote add origin URL_CONFIRMADA_DEL_REPOSITORIO
-git remote -v
-git log --oneline --all
-git status --short
-```
-
-`URL_CONFIRMADA_DEL_REPOSITORIO` es un marcador que debes sustituir. Verifica dueño, nombre y único historial previsto. Solo después ejecuta:
-
-```sh
-git push -u origin main
-```
-
-Autentícate mediante el mecanismo habitual de GitHub en tu equipo; no adjuntes sus credenciales al proyecto. Si el remote ya existía, no lo sobrescribas sin revisar por qué. Si GitHub rechaza el push por secretos, detente y resuelve el hallazgo; no eludas la protección.
-
-## 5. Revisar GitHub antes de compartir
-
-Confirma que el repositorio muestra README, MIT, ejemplos y guías correctos. Comprueba que la CI termina correctamente; no confundas la validación local con una ejecución real de Actions. La CI no necesita secretos OCI ni tokens personales de acceso.
-
-Configura reportes privados de vulnerabilidades y revisa sus destinatarios, protección/detección de secretos y alertas de dependencias según disponibilidad. Sigue [colaboración y CI](06_colaboracion_y_ci.md) para proteger la rama principal sin bloquear a un mantenedor único. No actives GitHub Pages como sustituto del backend Node de esta aplicación.
-
-## 6. Entregar al compañero
-
-Comparte la URL pública y el commit o versión revisada. El compañero clona, entra a la raíz y sigue el [README](../README.md) y la [guía de instalación](03_entrega_companero.md). Prepara su propia identidad siguiendo [credenciales](01_credenciales.md) y prueba con su micrófono. Nunca necesita recibir las claves o `.env` del autor.
-
-## Fuentes
-
-- [GitHub: añadir código local](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github).
-- [GitHub: crear un repositorio](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository).
-- [GitHub: email de commits](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address).
-
-Consultadas el 24 de noviembre de 2026. Esta guía no acredita que se haya creado o publicado un repositorio remoto.
+- [GitHub: datos sensibles y prevención](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+- [GitHub: seguridad del repositorio](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository).

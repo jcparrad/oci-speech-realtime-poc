@@ -13,7 +13,7 @@ import zipfile
 
 APP_ROOT = Path(__file__).resolve().parent.parent
 WRAPPER = "oci-speech-realtime-poc"
-FORBIDDEN = {".secrets", "api_keys", ".git", "node_modules", "dist", "salidas_locales", "distribucion_local", "_plans"}
+FORBIDDEN = {".secrets", "api_keys", ".git", "node_modules", "dist", "salidas_locales", "distribucion_local", "_plans", "__pycache__"}
 PRIVATE_KEY = re.compile(rb"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")
 PERSONAL_OCID = re.compile(rb"ocid1\.(?:user|tenancy|compartment)\.oc\d+\.[a-z0-9-]*\.[a-z0-9]{20,}", re.I)
 JWT = re.compile(rb"\beyJ[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{24,}\b")
@@ -49,33 +49,42 @@ def build_package():
     payload = {name: read_allowed(name) for name in sorted(names)}
     payload[".gitignore"] = read_allowed("config/distribucion.gitignore")
     payload["LEEME.md"] = (
-        "# PoC local de OCI Speech realtime\n\n"
+        "# PoC de OCI Speech realtime con Instance Principal\n\n"
         "Empieza por la [guía de instalación para el compañero](docs/03_entrega_companero.md).\n\n"
         "Requiere Node.js 24.x e Internet para instalar dependencias. "
-        "El dictado requiere micrófono y acceso OCI; cada participante configura su propia API key.\n\n"
-        "Crea `.secrets/oci/` dentro de la raíz de esta app únicamente cuando sigas la guía. "
-        "No se incluyen claves, config real ni tokens. Las comprobaciones realizadas son locales con datos sintéticos; "
-        "micrófono, apariencia en navegador y acceso OCI reales no están verificados.\n\n"
+        "El backend requiere OCI Compute con grupo dinámico y política IAM; no usa API keys personales ni SSO.\n\n"
+        "Sigue `docs/10_guia_compute_e_iam.md` y prepara `.env` únicamente en destino. "
+        "El navegador accede por túnel SSH local y envía audio directamente a Speech por WSS. "
+        "No se incluyen claves, configuración real ni tokens. La validación es local con datos sintéticos; "
+        "la autenticación y el dictado reales desde Compute aún no se han verificado.\n\n"
         "`MANIFIESTO_SHA256.json` identifica los archivos distribuidos y sus hashes. "
         "No incluye su propio hash; el hash del ZIP se entrega por separado.\n"
     ).encode("utf-8")
     manifest = {
         "schema": 1,
+        "packageRootFiles": [{"path": ".gitignore", "bytes": len(payload[".gitignore"]),
+                              "sha256": hashlib.sha256(payload[".gitignore"]).hexdigest()}],
         "files": [{"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
                   for name, data in sorted(payload.items())],
     }
     payload["MANIFIESTO_SHA256.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        # Root exclusion also protects a private folder beside the app after extraction.
+        root_ignore = zipfile.ZipInfo(".gitignore", date_time=(1980, 1, 1, 0, 0, 0))
+        root_ignore.compress_type = zipfile.ZIP_DEFLATED
+        root_ignore.create_system = 3
+        root_ignore.external_attr = (stat.S_IFREG | 0o644) << 16
+        archive.writestr(root_ignore, payload[".gitignore"])
         for name, data in sorted(payload.items()):
             entry = zipfile.ZipInfo(f"{WRAPPER}/{name}", date_time=(1980, 1, 1, 0, 0, 0))
             entry.compress_type = zipfile.ZIP_DEFLATED
             entry.create_system = 3
-            entry.external_attr = (stat.S_IFREG | 0o644) << 16
+            entry.external_attr = (stat.S_IFREG | (0o755 if name == "scripts/pre-commit" else 0o644)) << 16
             archive.writestr(entry, data)
     contents = buffer.getvalue()
     with zipfile.ZipFile(io.BytesIO(contents)) as archive:
-        if archive.testzip() is not None or len(archive.namelist()) != len(payload):
+        if archive.testzip() is not None or len(archive.namelist()) != len(payload) + 1:
             raise ValueError("El ZIP no superó la verificación de integridad.")
     # Version metadata is read from the allowlisted bytes already checked above.
     version = json.loads(payload["package.json"])["version"]
@@ -96,10 +105,10 @@ def build_package():
     destination.write_bytes(contents)
     checksum.write_text(f"{digest}  {filename}\n", encoding="utf-8")
     inventory.write_text(json.dumps({"archive": filename, "sha256": digest,
-                                    "entries": len(payload), "bytes": len(contents),
+                                    "entries": len(payload) + 1, "bytes": len(contents),
                                     "manifest": manifest}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Paquete: distribucion_local/{filename}")
-    print(f"Archivos: {len(payload)}; bytes: {len(contents)}; SHA-256: {digest}")
+    print(f"Archivos: {len(payload) + 1}; bytes: {len(contents)}; SHA-256: {digest}")
     print("Lista explícita verificada. No se recorrieron carpetas privadas ni se conectó a OCI.")
 
 

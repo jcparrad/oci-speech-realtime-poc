@@ -1,8 +1,36 @@
 # Fuentes y estado de validación
 
+## Rama Instance Principal: validación del 30 de noviembre de 2026
+
+Esta rama implementa exclusivamente Instance Principal en OCI Compute. No se ha conectado al tenant ni se ha probado una sesión real desde Compute. Las comprobaciones del agente descritas aquí son locales, con configuración sintética y dobles de proveedor/Speech. La confirmación histórica del dictado con API key no acredita esta nueva autenticación.
+
+En macOS arm64, Node 24.7.0, npm 11.6.2 y dependencias instaladas coincidentes con el lockfile:
+
+- `npm run check`, `npm test` y `npm run build`: correctos; **23 tests aprobados**. Se comprueban proveedor Instance Principal real en su frontera con dobles, inicialización diferida, región de instancia, recuperación de fallo, sesiones independientes, respuesta de Speech y mensajes sanitizados. Se conservan pruebas de micrófono simulado, PCM, WSS simulado, transcripción y protecciones HTTP.
+- Arranque del compilado en una copia temporal con `.env` sintético y las dependencias existentes: página y `/api/config` correctos, con conexiones salientes del proceso Node bloqueadas por una guarda de prueba. No se solicitó token ni se ejecutó el proveedor real contra metadata.
+- Comparación offline: 54 paquetes instalados coinciden en versión con el lockfile; otras 25 entradas no están instaladas, incluidas variantes opcionales. No se cambiaron dependencias ni el lockfile.
+- Instalación nueva mediante `npm ci` en una copia permitida: **no completada**. Las descargas de registry.npmjs.org agotaron el tiempo tanto en ejecución normal como en el reintento autorizado fuera del sandbox; npm terminó con `Exit handler never called!`. Los resultados de tipos/tests/build corresponden a las dependencias ya instaladas, no a una instalación limpia exitosa.
+- No se pudo renovar la auditoría de vulnerabilidades de npm en esta ejecución. Los ceros del registro histórico inferior no describen el estado actual. Reintentar instalación y auditoría desde una red con acceso al registro antes de considerar la instalación reproducida.
+- Se añadió una guarda heurística de contenido público, un hook opcional que exige Gitleaks y un job CI independiente de OCI. El workflow no se ha ejecutado en GitHub para estos cambios. Revisar el [informe de publicación](11_revision_publicacion_segura.md) para escaneo, inventario y límites.
+
+No se abrieron `.env`, config, claves ni credenciales reales. El servidor escucha en loopback y el flujo previsto de acceso es un túnel SSH privado; audio directo navegador–Speech por WSS.
+
+## Fuentes del cambio
+
+- [OCI: Instance Principals](https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/callingservicesfrominstances.htm): identidad de instancia, grupo dinámico y permisos.
+- [OCI: políticas Speech](https://docs.oracle.com/en-us/iaas/Content/speech/using/policies.htm): política candidata de familia Speech acotada al compartimento, con límite de granularidad documentado.
+- [Oracle Web SDK](https://docs.oracle.com/en-us/iaas/digital-assistant/doc/features-oracle-web.html): servidor que obtiene el JWT de Speech usando Instance Principal.
+- [Referencia TypeScript](https://docs.oracle.com/en-us/iaas/tools/typescript/latest/classes/_common_lib_auth_instance_principals_authentication_detail_provider_.instanceprincipalsauthenticationdetailsproviderbuilder.html): builder contrastado con `oci-common` instalado 2.147.0.
+
+Las pruebas remotas del agente se concretarán cuando el usuario prepare Compute y acuerde el acceso. La prueba de micrófono será del usuario. Sigue la [guía de OCI](10_guia_compute_e_iam.md) paso a paso después de aceptar la entrega local.
+
+## Evidencia histórica de la versión con API key
+
+Todo el contenido siguiente se conserva como antecedente del 24 de noviembre. Describe la versión anterior con API key y no certifica la rama Instance Principal, sus dependencias actuales ni el estado de controles remotos.
+
 Actualización del 24 de noviembre de 2026: se ha retirado la simulación del flujo de uso y el perfil se selecciona explícitamente desde el `.env` local. La corrección superó las comprobaciones locales indicadas abajo; la evidencia histórica se conserva en una sección separada. El agente no utilizó credenciales ni audio reales; la confirmación funcional del participante se registra por separado.
 
-## Estado de preparación
+### Estado de preparación
 
 El proyecto tiene [repositorio público](https://github.com/jcparrad/oci-speech-realtime-poc), licencia [MIT](../LICENSE) y Juan Parra como titular del código propio. No se ha comprobado aquí el estado actual de las ejecuciones de CI ni de la configuración de seguridad de GitHub.
 
@@ -10,7 +38,7 @@ Los avisos originales de las seis dependencias directas se preservaron desde paq
 
 La preparación inicial verificó estructura, enlaces, ejemplos, exclusiones con rutas ficticias y aceptación/rechazo del perfil mediante datos sintéticos. Esas comprobaciones acotadas no sustituyen la validación completa ni acreditan conexión real.
 
-## Fuentes primarias
+### Fuentes primarias
 
 - [Oracle: claves y OCIDs](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm): registro de pública y configuración por participante.
 - [Oracle: configuración SDK/CLI](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/sdkconfig.htm): campos, perfiles y passphrase en ejecución. La exigencia de perfil completo único es propia de esta PoC.
@@ -25,13 +53,13 @@ La preparación inicial verificó estructura, enlaces, ejemplos, exclusiones con
 
 Las versiones efectivas están en `package.json` y `package-lock.json`. Antes de distribuir se revalidarán las fuentes que afecten decisiones o funciones que puedan cambiar.
 
-## Decisiones técnicas
+### Decisiones técnicas
 
 El navegador usa WebSocket nativo y AudioWorklet con tipos/enums públicos del SDK. El audio es PCM16 little endian, mono, 16 kHz, sin cabecera WAV, con bloques de 100 ms. La app verifica frecuencia efectiva y vacía la fracción final antes de solicitar resultado final. Espera cinco segundos al detener y advierte cuando no confirma cierre adicional.
 
 El backend exige un perfil completo único cuyo nombre coincida con `OCI_CONFIG_PROFILE`, y rutas explícitas; no hereda DEFAULT ni guarda passphrases. Escucha en loopback y protege la emisión de tokens con Host/Origin. El token es temporal y se entrega al navegador para la conexión directa. No se guardan automáticamente audio ni texto.
 
-## Validación local de la corrección
+### Validación local de la corrección
 
 El 24 de noviembre de 2026 se creó una copia temporal exclusivamente con los 62 archivos de la lista de distribución, sin credenciales personales. En macOS arm64, Node 24.7.0 y npm 11.6.2:
 
@@ -43,11 +71,11 @@ El 24 de noviembre de 2026 se creó una copia temporal exclusivamente con los 62
 
 Esta validación es local. No acredita el permiso real del micrófono, la autenticación de una identidad ni una transcripción obtenida de OCI; esas comprobaciones corresponden al participante siguiendo la [prueba manual](02_prueba_manual.md). No se presenta como una demostración real realizada por el agente.
 
-## Prueba manual reportada por el participante
+### Prueba manual reportada por el participante
 
 El 24 de noviembre de 2026 el participante confirmó que el dictado real funciona en su equipo, después de ajustar su configuración local y el perfil seleccionado. Esta es una confirmación funcional reportada; no es una medición de precisión o latencia ni una certificación para otros entornos. No se incorporan credenciales, identificadores personales, grabaciones ni transcripciones de esa sesión.
 
-## Evidencia histórica anterior a esta corrección
+### Evidencia histórica anterior a esta corrección
 
 La siguiente validación se realizó sobre la edición inicial, anterior a la retirada de la simulación. No acredita las modificaciones actuales.
 

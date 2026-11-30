@@ -1,85 +1,37 @@
-# Credenciales personales para la PoC
+# Configuración exclusiva de Instance Principal
 
-Cada participante usa su propia identidad OCI. No recibirá claves del autor ni debe enviar su config al compañero. El dictado requiere micrófono y autorización OCI. La preparación de material real y las operaciones OCI las realiza el participante.
+Esta rama no utiliza credenciales personales OCI. El backend debe ejecutarse en una instancia OCI Compute de Bogotá autorizada por grupo dinámico y política IAM. Antes de arrancar, sigue la [guía de infraestructura](10_guia_compute_e_iam.md). La identidad la obtiene el SDK desde el entorno de la instancia; no se descarga un token manualmente.
 
-## 1. Preparar la carpeta local
+## Preparar .env en Compute
 
-Desde la raíz `oci-speech-realtime-poc/`, crea personalmente esta estructura:
-
-```text
-oci-speech-realtime-poc/
-  .gitignore
-  .env.example
-  .env                      # personal, no versionar
-  .secrets/oci/              # personal, no versionar
-    config
-    api_key.pem
-  config/oci-config.example  # plantilla compartible
-```
-
-Antes de introducir material privado, confirma que la raíz Git es esta carpeta y comprueba sus reglas:
+La plantilla [`.env.example`](../.env.example) es compartible. El archivo `.env` con el compartimento real es privado y se resuelve desde la raíz de la app, independientemente del directorio de la terminal. Antes de crearlo, comprueba exclusiones con rutas ficticias:
 
 ```sh
-git rev-parse --show-toplevel
-git check-ignore -v .env .secrets/oci/config .secrets/oci/api_key.pem
+git check-ignore -v .env .secrets/oci/clave-ficticia.pem
 ```
 
-En una descarga sin `.git`, no inicialices Git desde otra carpeta ni subas todo el directorio. Mantén las exclusiones. `.gitignore` no impide que un ZIP manual incluya secretos ni elimina archivos que ya estaban versionados.
-
-## 2. Registrar la clave pública
-
-Si ya tienes config y clave preparados para esta PoC, no los vuelvas a crear ni los copies: revisa personalmente que el config tenga un único perfil completo y pasa al paso 4 para indicar su ruta y perfil locales. La clave debe seguir donde indica su `key_file` absoluto. No se buscan credenciales automáticamente.
-
-Necesitas acceso OCI y autorización para registrar una API signing key. Sigue las [instrucciones oficiales de Oracle](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm) para registrar la pública y obtener el snippet de configuración. Conserva la privada en tu equipo como `.secrets/oci/api_key.pem`; revisa personalmente las copias de descargas. No uses un Auth Token ni una clave SSH como sustituto.
-
-## 3. Completar el config
-
-Copia [oci-config.example](../config/oci-config.example) a `.secrets/oci/config`, sin sobrescribir otro archivo. La plantilla propone un único perfil `[SPEECH_POC]`; completa tus valores:
-
-| Campo | Valor personal |
-| --- | --- |
-| `user` | OCID del usuario |
-| `tenancy` | OCID del tenant |
-| `fingerprint` | Fingerprint de la pública correspondiente a la privada |
-| `region` | `sa-bogota-1` |
-| `key_file` | Ruta absoluta a tu privada PEM, sin comillas |
-
-Ejemplos ilustrativos de ruta: `/RUTA/PRIVADA/api_key.pem` o `C:/RUTA/PRIVADA/api_key.pem`. Sustitúyelos por tu ruta; no uses variables ni `~`. No añadas DEFAULT, perfiles adicionales, `security_token_file` o `pass_phrase`. La app exige configuración explícita sin heredar otra identidad.
-
-Oracle documenta los [campos y perfiles](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/sdkconfig.htm). El perfil único y las restricciones adicionales son decisiones de esta app. Si la privada está cifrada, la app solicita la passphrase de forma oculta al arrancar y la mantiene solo en memoria; no la guardes en archivos o argumentos.
-
-## 4. Completar .env y permisos locales
-
-Copia [`.env.example`](../.env.example) a `.env`, sin sobrescribir un archivo existente. Conserva estos cuatro campos y completa el OCID:
+El operador crea `.env` sin sobrescribir otro existente y con permisos `600` en Linux. Su contenido consta exactamente de dos campos, sin comillas:
 
 ```dotenv
-OCI_CONFIG_FILE=.secrets/oci/config
-OCI_CONFIG_PROFILE=SPEECH_POC
 OCI_REGION=sa-bogota-1
 OCI_COMPARTMENT_ID=REEMPLAZAR_CON_OCID_DEL_COMPARTIMENTO
 ```
 
-`SPEECH_POC` es un ejemplo. Si tu config dedicado usa otro nombre, coloca exactamente ese nombre en `OCI_CONFIG_PROFILE`, sin corchetes. Se admiten de 1 a 64 letras o números, con guiones o guiones bajos; el primer carácter debe ser letra o número y no se admite `DEFAULT`. El archivo debe contener únicamente ese perfil completo: no se heredan valores ni se selecciona otra identidad.
+Sustituye el placeholder únicamente en el archivo privado. El compartimento debe coincidir con el autorizado por IAM. No publiques el valor ni el archivo. Se rechazan duplicados, campos desconocidos, placeholders y regiones distintas. La app no combina `.env` con variables del proceso; no imprime los valores que fallan.
 
-`OCI_CONFIG_FILE` puede ser una ruta absoluta o una ruta relativa al config ya existente, incluso fuera de la carpeta de la app. No muevas ni dupliques claves para cambiar esta ruta. El config y la clave externos deben permanecer fuera de cualquier repositorio o paquete público; el `.gitignore` de esta app no protege otras carpetas.
+## Migrar desde la versión anterior
 
-El compartimento se identifica por OCID, no por nombre. Elige uno autorizado para tu identidad. Las rutas relativas se resuelven desde la raíz de la app, no desde la terminal. Config y `.env` deben coincidir en región.
+No reutilices `.env` con `OCI_CONFIG_FILE` o `OCI_CONFIG_PROFILE`. El operador lo sustituye por el formato de dos campos mostrado arriba, preservando cualquier configuración privada que necesite fuera de esta copia y por su propio procedimiento. La app no abre el config previo, no pide passphrase y no necesita crear ni copiar una API key. Las claves SSH para acceso al sistema operativo son distintas de las claves de firma API y permanecen fuera del repositorio.
 
-En macOS/Linux, para la estructura del paso 1, aplica personalmente:
+## Autenticación y errores
 
-```sh
-chmod 700 .secrets .secrets/oci
-chmod 600 .secrets/oci/config .secrets/oci/api_key.pem .env
-```
+Al iniciar dictado, el backend crea el proveedor Instance Principal, comprueba que la instancia esté en Bogotá y llama a Speech. Si la identidad no está disponible responde `503` con un mensaje sanitizado. Un rechazo de autorización de OCI se comunica sin volcar respuestas, cabeceras ni tokens. No hay fallback a perfiles, claves o usuario de consola.
 
-Si utilizas archivos en otra ubicación, aplica los mismos permisos sobre sus rutas reales y sus carpetas privadas. No compartas esas rutas personales en issues.
+Si ejecutas el backend en un portátil, podrás validar archivos y build, pero no autenticar una sesión real con este modo. Para dictar usa Compute y el túnel. Revisa metadata, red, reloj, grupo, política y propagación según la guía; no amplíes permisos sin revisar el motivo.
 
-En Windows revisa las ACL en Propiedades → Seguridad según tu organización. No sustituyas sus controles con `chmod`.
+## Referencias y siguiente paso
 
-## 5. Ejecutar y revisar acceso
+- [OCI: Instance Principals](https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/callingservicesfrominstances.htm).
+- [Diseño y límites de la PoC](09_diseno_instance_principal.md).
 
-Sigue el [README](../README.md) y la [prueba manual](02_prueba_manual.md). No descargas tokens de Speech: el backend los obtiene al iniciar el dictado. Las pruebas reales consumen servicios de tu tenant.
-
-Carpeta, clave nueva y nombre de perfil no reducen permisos IAM. Revisa con tu administrador el alcance de la identidad y del compartimento; no copies políticas amplias como si fueran el mínimo necesario. La app no configura IAM ni requiere un bucket para transmitir audio en tiempo real.
-
-Si falla, comparte únicamente versión, paso y mensaje saneado. No publiques `.env`, config, privada, passphrase, tokens, firmas ni capturas de red. Ante una clave expuesta, gestiona su revocación/sustitución por el procedimiento de tu organización; añadirla a `.gitignore` no corrige una filtración.
+Después sigue la [prueba manual](02_prueba_manual.md). La obtención real de un token y el dictado desde Compute aún no han sido verificados.

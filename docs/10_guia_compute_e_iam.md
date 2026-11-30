@@ -1,6 +1,6 @@
 # Preparación guiada de Compute e IAM
 
-Estado: guía para la preparación posterior del entorno. El código Instance Principal todavía no está implementado. No crea recursos ni acredita acceso al tenant. Todos los nombres son ejemplos genéricos; sustituir los placeholders solo en la consola o configuración privada, nunca en Git.
+Estado: guía para la preparación posterior del entorno. La rama implementa Instance Principal, pero aún no se ha probado en Compute. No crea recursos ni acredita acceso al tenant. Todos los nombres son ejemplos genéricos; sustituir los placeholders solo en la consola o configuración privada, nunca en Git.
 
 ## Cómo trabajaremos
 
@@ -68,7 +68,7 @@ Resultado esperado: política y regla revisadas por el operador; propagación co
 
 El operador actualiza el sistema y prepara Node.js 24.x, npm y Git por el procedimiento aprobado para la imagen. Usar una cuenta de aplicación sin sudo para ejecutar Node; reservar privilegios administrativos para instalación y mantenimiento. Limitar quién puede entrar a la VM.
 
-Tras implementar la rama, se acordará la revisión exacta para desplegar. La rama aún es local: un `git clone` del remoto no la tendrá hasta que se autorice su publicación. Alternativa: transferir solo el paquete revisado por lista permitida, sin `.git`, claves, `.env`, logs ni audio. El `.env` se creará en destino con región y compartimento; no con claves personales.
+Para probar esta rama, se acordará la revisión exacta para desplegar. La rama aún es local: un `git clone` del remoto no la tendrá hasta que se autorice su publicación. Alternativa: transferir solo el paquete revisado por lista permitida, sin `.git`, claves, `.env`, logs ni audio. El `.env` se creará en destino con región y compartimento; no con claves personales.
 
 Resultado esperado: versión de Node correcta, revisión identificada, instalación reproducible desde lockfile y app escuchando en `127.0.0.1:8000`. Los comandos de despliegue se concretarán con la imagen y la entrega elegidas; no ejecutar el código anterior esperando Instance Principal.
 
@@ -98,4 +98,4 @@ Resultado esperado: comprobaciones separadas de configuración, identidad, autor
 
 Registrar solo éxito o código de error sanitizado. Al terminar, el operador revisará qué recursos se pueden apagar o retirar, incluida la política de prueba y el almacenamiento que siga facturando. El agente cerrará únicamente sus procesos y conexiones de prueba.
 
-El siguiente paso documental es implementar y validar la rama. Cuando llegue la preparación del tenant, empezaremos juntos por el paso 1 y no se solicitarán todos los datos del entorno por adelantado.
+El siguiente paso es preparar el entorno tras aceptar la validación local de la rama. Cuando llegue la preparación del tenant, empezaremos juntos por el paso 1 y no se solicitarán todos los datos del entorno por adelantado.

@@ -9,7 +9,6 @@
   "tsconfig.json",
   "config/archivos_distribucion.json",
   "config/distribucion.gitignore",
-  "config/oci-config.example",
   "docs/01_credenciales.md",
   "docs/02_prueba_manual.md",
   "docs/03_entrega_companero.md",
@@ -58,10 +57,11 @@
   ".gitattributes",
   "docs/08_endpoint_sesiones_y_token.md",
   "docs/imagenes/speech/01_endpoint_compartido.png",
-  "docs/imagenes/speech/02_autorizacion_y_token.png",
-  "docs/imagenes/speech/03_audio_y_texto.png",
   "docs/imagenes/speech/04_sesiones_simultaneas.png",
   "docs/09_diseno_instance_principal.md",
   "docs/10_guia_compute_e_iam.md",
-  "docs/11_revision_publicacion_segura.md"
+  "docs/11_revision_publicacion_segura.md",
+  "tests/auth.test.ts",
+  "scripts/revisar_publicacion.py",
+  "scripts/pre-commit"
 ]

@@ -1,11 +1,11 @@
 # Prueba manual de dictado con OCI Speech
 
-Esta prueba la ejecuta el participante en su equipo y tenant. El agente no usa credenciales ni envía audio a OCI. Los resultados esperados de esta guía son criterios de observación, no resultados ya comprobados.
+Esta prueba de micrófono la ejecuta el participante desde su navegador, con el backend en Compute y acceso por túnel SSH. Las comprobaciones remotas del agente se acuerdan por separado y no incluyen audio. Los resultados esperados de esta guía son criterios de observación, no resultados ya comprobados.
 
 ## Preparación
 
-1. Sigue el [README](../README.md) para instalar y completa tu [configuración personal](01_credenciales.md), incluido el OCID del compartimento y los permisos de archivos.
-2. Detén cualquier instancia anterior de esta app con `Ctrl+C` en su terminal. Desde la raíz del proyecto ejecuta `npm run build` y después `npm start`. Si la privada está cifrada, escribe su passphrase cuando la terminal la pida; no aparecerá en pantalla.
+1. Sigue la [guía de Compute e IAM](10_guia_compute_e_iam.md) y la [configuración de Instance Principal](01_credenciales.md). Usa una revisión aprobada de esta rama.
+2. En Compute, desde la raíz del proyecto ejecuta `npm run build` y después `npm start`. En tu equipo abre el túnel SSH descrito en la guía, con el mismo puerto local/remoto. No abras el puerto HTTP en la red.
 3. Abre o recarga `http://127.0.0.1:8000`. Comprueba que muestra **Dictado con OCI**, Bogotá, Oracle ASR, español y puntuación automática. La vista debe permanecer vacía hasta recibir resultados de lo que dictes. La configuración visible todavía no confirma una sesión conectada.
 4. Si ves una interfaz antigua o texto prefabricado sin hablar, revisa la terminal, la carpeta y el puerto: no estás usando la instancia actualizada. No continúes esa prueba.
 
@@ -47,15 +47,15 @@ Estas comprobaciones son opcionales y corresponden al participante:
 
 | Mensaje o síntoma | Acción del participante |
 | --- | --- |
-| No se encuentra config o clave | Revisa rutas, nombres y extensión; sigue la guía de credenciales |
-| Se requieren permisos 600 | Aplica los permisos de la guía en macOS/Linux; no envíes archivos al agente |
-| Fingerprint no corresponde | Comprueba que config y privada pertenecen al mismo par registrado |
+| No se encuentra .env o se rechazan campos | Sigue el formato de dos campos y permisos 600 de la guía; no reutilices el perfil anterior |
+| No se obtuvo identidad de instancia | Ejecuta el backend en Compute; revisa acceso a metadata, red y reloj |
+| Instancia en región distinta | Esta edición requiere Compute en Bogotá, igual que Speech |
 | No hay micrófono o no se permite | Revisa el dispositivo y permisos de navegador/OS |
 | No admite 16 kHz o AudioWorklet | Prueba Chrome o Edge actuales; no envíes otro formato al mismo endpoint |
-| OCI rechaza autorización | Revisa identidad, clave, compartimento y permisos con el administrador |
+| OCI rechaza autorización | Revisa grupo dinámico, política, compartimento y propagación con el administrador |
 | Falla el WebSocket | Revisa proxy, firewall y acceso WSS a la región Bogotá; no desactives controles corporativos |
 | Esperar cinco segundos para otra sesión | Espera el intervalo antes de pulsar de nuevo |
-| Puerto local ocupado | Detén tu servidor anterior o arranca con `npm start -- --port=8001` y abre esa dirección |
+| Puerto local ocupado | Detén tu servidor anterior o arranca con `npm start -- --port=8001` y usa 8001 en ambos extremos del túnel y en el navegador |
 | Cierre sin confirmación final | Revisa el último texto; no lo interpretes como garantía de pérdida ni de recepción completa |
 
 Usa localhost o `127.0.0.1`, no un archivo `file://` ni una dirección HTTP remota para abrir la app. El micrófono necesita un contexto permitido por el navegador; consulta la [referencia de getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).

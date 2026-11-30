@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { once } from 'node:events';
 import { makeServer } from '../src/server/http.ts';
+import { createIssuer } from '../src/server/auth.ts';
 
 async function fixture(issue: () => Promise<{ token: string; sessionId: string; compartmentId: string }>) {
   const options = { port: 0, publicDir: '/synthetic/no-static-files', issue };
@@ -61,5 +62,19 @@ test('SDK errors are replaced with safe messages instead of serialized credentia
     assert.equal(response.status, 502);
     assert.match(response.text, /403/);
     assert.equal(response.text.includes('synthetic-secret'), false);
+  } finally { await f.close(); }
+});
+
+test('unavailable instance identity returns 503 without exposing SDK details or falling back', async () => {
+  const issue = createIssuer({ region: 'sa-bogota-1', compartmentId: 'ocid1.compartment.oc1..synthetic' }, {
+    async buildProvider() { throw new Error('synthetic-sensitive-metadata'); },
+    makeClient() { throw new Error('Must not create a Speech client'); },
+  });
+  const f = await fixture(issue);
+  try {
+    const response = await f.call('/api/speech/session');
+    assert.equal(response.status, 503);
+    assert.match(response.text, /OCI Compute/);
+    assert.equal(response.text.includes('synthetic-sensitive-metadata'), false);
   } finally { await f.close(); }
 });

@@ -1,8 +1,18 @@
 # Revisión del repositorio público y prevención de filtraciones
 
-Revisión del 30 de noviembre de 2026 sobre `ae44b8132e11fe74e1f19cabc24442661181e6f5` y documentación nueva de diseño. El repositorio ya es público. Esta revisión acotada no certifica ausencia absoluta de secretos ni sustituye el seguimiento de alertas.
+Revisión inicial de la fase de diseño, el 30 de noviembre de 2026, sobre `ae44b8132e11fe74e1f19cabc24442661181e6f5` y documentación nueva de diseño. El repositorio ya es público. Esta revisión acotada no certifica ausencia absoluta de secretos ni sustituye el seguimiento de alertas.
 
-## Resultado y cobertura
+## Actualización de la implementación
+
+La rama usa ahora exclusivamente Instance Principal; se retiraron la plantilla de config personal y los dos PNG de autorización/recorrido obsoletos, reemplazados por diagramas Mermaid en la guía. Se preservan en el historial. Quedan dos PNG generales sin información de despliegue.
+
+`scripts/revisar_publicacion.py` agrega una guarda acotada de rutas y patrones que solo informa ubicaciones y tipos. Se verificó con rutas y cadenas sintéticas, y se ejecutó sobre entrega e historial disponible sin hallazgos. El job `Public content / no OCI` la ejecutará sin credenciales OCI. El [hook opcional](../scripts/pre-commit) revisa el índice y exige además Gitleaks; no se activó automáticamente ni se sustituyeron hooks del usuario.
+
+El ZIP incluye `.gitignore` en su raíz, además del de la app, para proteger también una carpeta privada hermana al extraer. Se distribuye por lista permitida y los archivos generados quedan ignorados. No se ha hecho push de esta rama ni se ha modificado configuración remota.
+
+La validación de código y la limitación de instalación limpia/auditoría actualizada están en [fuentes y validación](04_fuentes_y_validacion.md). Las evidencias de la revisión inicial siguiente permanecen como registro de su alcance, no como descripción del número actual de imágenes.
+
+## Resultado y cobertura de la revisión inicial
 
 | Superficie | Evidencia local o pública consultada | Resultado |
 | --- | --- | --- |
@@ -41,7 +51,7 @@ Referencias: [ignorar archivos](https://docs.github.com/en/get-started/git-basic
 
 En **Settings → Advanced Security** o la sección equivalente de la interfaz, comprobar secret scanning, push protection, dependency graph, Dependabot alerts y code scanning según disponibilidad. No asumir que estén habilitados por ser un repositorio público. La configuración de Dependabot presente en Git no demuestra el estado de sus alertas. Véase [configuración oficial de seguridad](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository).
 
-La implementación propondrá una comprobación local previa al commit y un job de escaneo independiente de OCI. El CI seguirá usando datos sintéticos, permisos mínimos y sin secretos del tenant. Revisar cambios en workflows y dependencias; no proporcionar credenciales a código de PR no confiable. La [protección de push](https://docs.github.com/en/code-security/concepts/secret-security/push-protection) cubre patrones soportados, no toda información confidencial: conservar revisión humana de imágenes, texto y artefactos.
+La rama incorpora una comprobación local opcional previa al commit y un job heurístico independiente de OCI; Gitleaks sigue siendo una comprobación local dedicada. El CI seguirá usando datos sintéticos, permisos mínimos y sin secretos del tenant. Revisar cambios en workflows y dependencias; no proporcionar credenciales a código de PR no confiable. La [protección de push](https://docs.github.com/en/code-security/concepts/secret-security/push-protection) cubre patrones soportados, no toda información confidencial: conservar revisión humana de imágenes, texto y artefactos.
 
 ## Cómo repetir el escaneo sin abrir configuración privada
 
@@ -61,4 +71,4 @@ Detener la publicación del hallazgo y comunicar únicamente su ubicación y tip
 
 ## Siguiente paso
 
-Implementar el diseño y actualizar instrucciones e imágenes antiguas. Repetir escaneo sobre la entrega e índice, registrar cobertura y confirmar controles GitHub con el administrador antes de cualquier publicación autorizada. La guía de [Compute e IAM](10_guia_compute_e_iam.md) se seguirá posteriormente, paso por paso, con el usuario.
+Revisar y aceptar la implementación validada localmente. Repetir escaneo del índice antes del commit autorizado y confirmar controles GitHub con el administrador antes de cualquier push. La guía de [Compute e IAM](10_guia_compute_e_iam.md) se seguirá posteriormente, paso por paso, con el usuario.
