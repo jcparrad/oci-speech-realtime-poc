@@ -1,6 +1,6 @@
 # Diseño de la PoC con Instance Principal
 
-Estado: diseño implementado en la rama `feature/instance-principal`, con validación local; falta prueba real desde Compute. No usar instrucciones de API key del main anterior con esta rama.
+El diseño se integró en `main` con validación local, emisión real de sesión y conexión WSS desde Compute. El participante confirmó el dictado con micrófono desde el navegador. Consultar la [evidencia de validación](04_fuentes_y_validacion.md).
 
 ## Objetivo y recorrido
 

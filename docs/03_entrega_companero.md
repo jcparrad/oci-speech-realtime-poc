@@ -4,7 +4,7 @@ La entrega contiene código y plantillas genéricas. El backend de esta rama req
 
 ## Obtener la revisión correcta
 
-El mantenedor identifica una revisión aprobada de `feature/instance-principal`. Mientras esta rama sea local, clonar `main` del repositorio público obtiene la versión anterior con otra autenticación. No mezclar sus instrucciones. Tras publicar una revisión autorizada se podrá clonar; antes puede utilizarse un ZIP selectivo revisado.
+El mantenedor identifica una revisión aprobada de `main`, donde está integrada la versión con Instance Principal. Se puede clonar esa rama del repositorio público o utilizar un ZIP selectivo revisado. Registrar el commit elegido para reproducir la instalación.
 
 El paquete coloca `package.json` directamente en la raíz de la app. Con Node 24.x y npm, ejecutar allí:
 

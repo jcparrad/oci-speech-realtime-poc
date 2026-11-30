@@ -12,7 +12,7 @@ git remote -v
 git status --short --branch
 ```
 
-Trabajar en `feature/instance-principal`; no publicar el proyecto privado contenedor ni reconfigurar el remoto. Antes del commit revisar los archivos individuales y el índice. La plantilla `.env.example` conserva placeholders; no se versionan datos del despliegue. Seguir la [revisión de seguridad](11_revision_publicacion_segura.md), incluido historial y contenido ya público.
+Para nuevos cambios, crear una rama de trabajo desde `main` sincronizado. Antes del commit revisar los archivos individuales y el índice. La plantilla `.env.example` conserva marcadores. Los datos del despliegue permanecen en la configuración privada. Seguir la [revisión de seguridad](11_revision_publicacion_segura.md), incluido historial y contenido ya público.
 
 ## Revisar y publicar solo con autorización
 

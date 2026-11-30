@@ -135,7 +135,7 @@ Resultado esperado: política y regla revisadas por el operador; propagación co
 
 El operador actualiza el sistema y prepara Node.js 24.x, npm y Git por el procedimiento aprobado para la imagen. Usar una cuenta de aplicación sin sudo para ejecutar Node; reservar privilegios administrativos para instalación y mantenimiento. Limitar quién puede entrar a la VM.
 
-Para probar esta rama, seleccionar `feature/instance-principal` del repositorio remoto y registrar la revisión exacta que se desplegará. También se puede transferir el paquete revisado por lista permitida. El `.env` se creará en destino con región y compartimento. Las claves, los logs y el audio permanecen en las ubicaciones privadas del operador.
+Para desplegar la versión integrada, seleccionar `main` del repositorio remoto y registrar la revisión exacta que se desplegará. También se puede transferir el paquete revisado por lista permitida. El `.env` se creará en destino con región y compartimento. Las claves, los logs y el audio permanecen en las ubicaciones privadas del operador.
 
 Se espera Node.js 24.x, una revisión identificada de la rama, instalación desde lockfile y la aplicación escuchando en `127.0.0.1:8000`. El siguiente recorrido concreta esos pasos para Oracle Linux 9 ARM64.
 
@@ -158,7 +158,7 @@ Antes de crear la cuenta y el directorio, comprobar si ya existe una instalació
 
 ```sh
 sudo useradd --system --create-home --home-dir /opt/speech-poc --shell /sbin/nologin speechpoc
-sudo -u speechpoc git clone --branch feature/instance-principal --single-branch https://github.com/jcparrad/oci-speech-realtime-poc.git /opt/speech-poc/app
+sudo -u speechpoc git clone --branch main --single-branch https://github.com/jcparrad/oci-speech-realtime-poc.git /opt/speech-poc/app
 sudo -u speechpoc sh -c 'cd /opt/speech-poc/app && git rev-parse HEAD && npm ci --no-audit --no-fund && npm run check && npm test && npm run build'
 ```
 
