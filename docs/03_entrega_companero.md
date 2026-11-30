@@ -1,30 +1,34 @@
 # Instalación para otro participante
 
-La distribución contiene código y plantillas. Cada participante instala en su equipo y usa sus propias credenciales. No necesita acceso al computador del autor. La explicación del servicio está en [Cómo funciona OCI Speech, con diagramas](08_endpoint_sesiones_y_token.md).
+La entrega contiene código y plantillas genéricas. El backend de esta rama requiere OCI Compute con Instance Principal. No se comparte config personal, claves privadas ni tokens. El participante puede usar un Compute propio preparado con la guía o un túnel a la instancia de prueba cuyo operador le haya autorizado acceso. No incorpora SSO.
 
-## Instalar desde una copia aprobada
+## Obtener la revisión correcta
 
-Clona [el repositorio público](https://github.com/jcparrad/oci-speech-realtime-poc) y entra a `oci-speech-realtime-poc/`. También puedes extraer un paquete generado por la herramienta del proyecto. Ambos diseños sitúan `package.json` directamente en la raíz de la app.
+El mantenedor identifica una revisión aprobada de `feature/instance-principal`. Mientras esta rama sea local, clonar `main` del repositorio público obtiene la versión anterior con otra autenticación. No mezclar sus instrucciones. Tras publicar una revisión autorizada se podrá clonar; antes puede utilizarse un ZIP selectivo revisado.
 
-Con Node 24.x y npm, ejecuta desde esa raíz:
+El paquete coloca `package.json` directamente en la raíz de la app. Con Node 24.x y npm, ejecutar allí:
 
 ```sh
 npm ci
 npm run check
-npm run build
 npm test
+npm run build
 ```
 
-`npm ci` usa el bloqueo e instala dependencias públicas; reemplaza las instaladas en esa copia. No requiere config OCI. No necesitas Python para ejecutar la app.
+Estos pasos son locales y no necesitan acceso OCI. `npm ci` reemplaza las dependencias instaladas en esa copia mediante el lockfile. Python 3.9 o superior se utiliza solo para comprobaciones de publicación y empaquetado, no para el backend.
 
-## Probar con tu micrófono
+## Preparar el dictado
 
-Para dictar, prepara tus archivos siguiendo [credenciales](01_credenciales.md), ejecuta `npm start` y sigue la [prueba manual](02_prueba_manual.md). La puntuación automática está configurada. Usa un texto ficticio y revisa el último fragmento al detener.
+El operador prepara Compute, red, grupo dinámico y política con la [guía](10_guia_compute_e_iam.md), completa el [`.env` de dos campos](01_credenciales.md) en destino y ejecuta `npm start`. El participante abre un túnel SSH autorizado con el mismo puerto en ambos extremos y sigue la [prueba manual](02_prueba_manual.md). Su navegador requiere micrófono, AudioWorklet y salida WSS hacia Speech.
 
-## Compartir código y errores
+No abras la interfaz por HTTP a una IP remota ni abras su puerto al público. El código público no concede acceso a un tenant. Cada operador configura su instancia y cada participante usa su acceso SSH aprobado; no distribuir una misma clave privada.
 
-No compartas `.env`, `.secrets/`, `api_keys/`, claves, tokens, capturas de red, grabaciones ni transcripciones personales. No comprimas toda tu carpeta de trabajo. Para generar un paquete selectivo revisable, el mantenedor puede usar Python 3.9 o superior con `python3 scripts/empaquetar.py`; la lista permitida está en `config/archivos_distribucion.json`.
+## Distribuir de forma selectiva
 
-El ZIP y sus hashes se generan en `distribucion_local/`, ignorada. Verifica el SHA-256 contra una referencia recibida por un canal confiable; un hash junto al archivo por sí solo no autentica al remitente. El empaquetador no sustituye la revisión y el escáner previos a publicar.
+Desde la raíz, el mantenedor ejecuta `python3 scripts/empaquetar.py`. La lista está en `config/archivos_distribucion.json`; no comprimir toda la carpeta. El ZIP, inventario y SHA-256 quedan en `distribucion_local/`, ignorada. Un hash permite comprobar integridad frente a una referencia confiable; no autentica al remitente por sí solo.
 
-Si necesitas ayuda, comunica OS, Node, navegador, paso y error saneado. El visor de eventos omite autenticación pero contiene el texto dictado. No pegues resultados personales en issues públicos.
+Antes de compartir, seguir la [revisión de seguridad](11_revision_publicacion_segura.md), comprobar historial y el estado de trabajo permitido. No adjuntar `.env`, configuración real, claves, tokens, logs, audio o relatos. Las pruebas de esta rama son locales; no presentar el ZIP como evidencia de transcripción real en Compute.
+
+## Solicitar ayuda
+
+Comunica revisión, sistema, Node, navegador, paso y error sanitizado. No publiques capturas de red ni valores de configuración. El visor de eventos omite autenticación pero contiene el texto dictado: usa solo contenido ficticio y revísalo antes de compartir.

@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { settings, type SessionToken } from '../shared/settings.ts';
+import { InstanceIdentityError } from './auth.ts';
 
 interface Options {
   port: number; publicDir: string; issue: () => Promise<SessionToken>;
@@ -53,10 +54,13 @@ export function makeServer(options: Options) {
       try {
         json(res, 200, await options.issue());
       } catch (error) {
+        if (error instanceof InstanceIdentityError) {
+          json(res, 503, { error: error.message }); return;
+        }
         // Never serialize SDK errors, response objects, authorization headers or tokens.
         const code = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 0;
         json(res, 502, { error: code === 401 || code === 403
-          ? `OCI rechazó la autorización (${code}). Revisa identidad y permisos del compartimento.`
+          ? `OCI rechazó la autorización (${code}). Revisa grupo dinámico, política y compartimento.`
           : 'No se pudo obtener el token de OCI. Revisa acceso, región y conectividad.' });
       } finally { busy = false; }
       return;

@@ -15,7 +15,7 @@ node_modules/
 dist/
 salidas_locales/
 distribucion_local/
-_plans/
+/_plans/
 *.log
 *.wav
 *.mp3
@@ -25,3 +25,6 @@ _plans/
 *.pcm
 *.zip
 .DS_Store
+
+# Python validation cache
+__pycache__/

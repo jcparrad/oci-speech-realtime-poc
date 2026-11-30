@@ -1,36 +1,38 @@
-# Alcance de la PoC local de OCI Speech realtime
+# Alcance de la PoC con Instance Principal
 
-Ejemplo de dictado con resultados parciales y finales. Su propósito es explorar el servicio con texto ficticio y permitir que cada participante use su propia identidad OCI. No acredita precisión para un sector ni uso en producción.
+Ejemplo de dictado con resultados parciales y finales para explorar OCI Speech usando contenido ficticio. El backend corre en OCI Compute con identidad de instancia; sin SSO ni API keys personales. No acredita precisión sectorial ni uso en producción.
 
 ## Arquitectura
 
-La interfaz y el backend Node se ejecutan en el equipo del participante. Al iniciar el dictado, el navegador solicita un token temporal mediante `POST /api/speech/session`; el backend lo obtiene con la API signing key personal. La privada permanece en el backend. El navegador transmite audio directamente a OCI por WSS y recibe texto. No se despliega un servicio de audio propio en la nube.
+El participante abre la interfaz en localhost a través de un túnel SSH. El backend Node escucha solo en loopback dentro de Compute y obtiene un token temporal mediante `CreateRealtimeSessionToken`. Autentica esa solicitud exclusivamente con Instance Principal. El navegador transmite audio directamente a OCI por WSS y recibe texto; Compute no retransmite ni guarda ese audio.
 
 ## Configuración de esta edición
 
 | Parámetro | Valor |
 | --- | --- |
-| Región | Bogotá, `sa-bogota-1` |
+| Región de Compute y Speech | Bogotá, `sa-bogota-1` |
 | Modelo y dominio | Oracle ASR, general |
 | Idioma | Español, `es-ES` |
 | Puntuación | Automática, `AUTO` |
 | Silencio parcial/final | 0 / 1.000 ms |
 | Estabilidad parcial | `MEDIUM` |
 | Duración local máxima | Cinco minutos por sesión |
-| Compartimento | OCID autorizado que configura cada participante |
+| Compartimento | OCID autorizado para la identidad de instancia |
 
-Estos valores son decisiones del ejemplo, no garantías de latencia, disponibilidad regional o precisión. Los permisos efectivos dependen de IAM.
+Son decisiones de la PoC, no garantías de latencia, precisión o cuota. IAM determina el acceso efectivo. La política candidata de la [guía de OCI](docs/10_guia_compute_e_iam.md) es amplia dentro de Speech y del compartimento; no se presenta como mínimo exacto.
 
-## Configuración personal
+## Identidad y configuración
 
-Desde la raíz de la app, `.env` selecciona explícitamente `.secrets/oci/config` y un perfil completo cuyo nombre debe coincidir con `OCI_CONFIG_PROFILE`; `[SPEECH_POC]` es el ejemplo genérico. La privada personal se guarda en `.secrets/oci/`; `key_file` contiene su ruta absoluta sin comillas. La app rechaza herencia de DEFAULT, campos desconocidos y passphrases guardadas. Cada participante prepara estos archivos siguiendo la [guía](docs/01_credenciales.md).
+El `.env` ignorado solo contiene `OCI_REGION` y `OCI_COMPARTMENT_ID`. La app no lee claves personales ni config/perfiles OCI y no hereda variables para seleccionar otra identidad. Los campos del formato anterior se rechazan. La identidad de instancia se inicializa bajo demanda, comprueba región y el SDK administra su material temporal. [Configuración](docs/01_credenciales.md).
+
+Instance Principal identifica al backend, no a las personas. Acceder por SSH a Compute implica poder aprovechar los permisos de la instancia. Esta PoC no administra usuarios ni atribuye consumo individual. Cada participante usa un acceso SSH autorizado; no se comparte una clave privada para dar acceso.
 
 ## Comportamiento y límites
 
-El servidor escucha solo en loopback y valida Host/Origin para emitir tokens. La interfaz sustituye parciales y consolida finales sin repetir cada actualización. Al detener vacía el último bloque de audio y espera hasta cinco segundos por resultados; si no confirma un final adicional lo advierte. Ese plazo no garantiza recepción completa.
+Se conservan las validaciones de Host/Origin, método, tamaño de cuerpo y limitación global de emisión de un token cada cinco segundos. Hay un dictado activo por interfaz; no hay reparto de cuotas ni gestión multiusuario. El túnel debe usar el mismo puerto en ambos extremos por las validaciones actuales.
 
-No se guardan automáticamente audio ni texto. Los eventos visibles contienen el texto dictado: revisarlos antes de compartir. No hay reconexión o reenvío automático de audio, servicio multiusuario, despliegue público ni almacenamiento duradero.
+Se sustituyen parciales y consolidan finales sin repetir cada actualización. Al detener, se vacía el último bloque y se espera hasta cinco segundos; una espera agotada no garantiza recepción completa. No hay reenvío o reconexión automática, almacenamiento duradero ni escucha HTTP pública.
 
-## Criterios de revisión
+## Criterios de aceptación y siguiente paso
 
-La entrega debe poder instalarse con el lockfile, compilar y pasar pruebas sintéticas sin credenciales. Debe excluir material personal y contener ejemplos coherentes con el parser. La [validación](docs/04_fuentes_y_validacion.md) distingue evidencia local y pruebas reales del participante. Publicación, licencia y controles públicos se revisan antes de distribuir el candidato.
+Instalación mediante lockfile, tipos, build y tests sintéticos sin conexiones a OCI; ejemplos coherentes, exclusión de datos reales y paquete por lista permitida. La [validación](docs/04_fuentes_y_validacion.md) distingue comprobaciones locales y pruebas reales. La preparación del tenant la realiza el usuario siguiendo la guía paso a paso; las pruebas remotas del agente se concretarán antes de conectar.

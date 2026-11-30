@@ -17,7 +17,13 @@ python3 scripts/empaquetar.py
 git diff --check
 ```
 
-Python 3.9 o superior se necesita solo para generar el paquete. No ejecutes `npm start` en CI ni añadas pruebas que contacten OCI. Las pruebas automatizadas deben ser sintéticas; las claves de prueba se generan en memoria. Un test manual real es responsabilidad de quien tenga autorización sobre su tenant.
+Python 3.9 o superior se necesita solo para generar el paquete. No ejecutes `npm start` en CI ni añadas pruebas que contacten OCI. Las pruebas automatizadas deben ser sintéticas; el proveedor y Speech se sustituyen en tests; cualquier clave sintética del SDK se genera solo en memoria. Un test manual real es responsabilidad de quien tenga autorización sobre su tenant.
+
+## Revisión de publicación y hook local
+
+Ejecuta `python3 scripts/revisar_publicacion.py --history` para revisar los archivos permitidos y el historial disponible sin abrir carpetas privadas. El control es heurístico y no sustituye Gitleaks ni revisión humana. Antes de publicar usa también Gitleaks con redacción total según la [guía](docs/11_revision_publicacion_segura.md).
+
+Si esta copia no tiene hooks personalizados, el operador puede activar `git config --local core.hooksPath scripts` para usar [pre-commit](scripts/pre-commit), que revisa el índice y exige Gitleaks instalado. Si ya tiene hooks, debe integrarlo sin reemplazarlos. No se activa automáticamente.
 
 ## Contenido permitido
 

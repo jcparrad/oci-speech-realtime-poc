@@ -2,9 +2,13 @@
 
 ## Validación automatizada preparada
 
-El workflow [ci.yml](../.github/workflows/ci.yml) se ejecutará con push, pull request o activación manual en el repositorio que se publique. Usa un runner efímero de GitHub, Ubuntu 24.04 y Node 24. Instala mediante lockfile, comprueba tipos, compila, ejecuta pruebas sintéticas y comprueba que el empaquetador puede generar su entrega por lista explícita.
+El workflow [ci.yml](../.github/workflows/ci.yml) se ejecutará con push, pull request o activación manual en el repositorio público. Usa un runner efímero de GitHub, Ubuntu 24.04 y Node 24. Instala mediante lockfile, comprueba tipos, compila, ejecuta pruebas sintéticas y comprueba que el empaquetador puede generar su entrega por lista explícita.
 
 Este archivo describe configuración preparada; no afirma una ejecución exitosa en GitHub. La [validación limpia local y el escáner dedicado](04_fuentes_y_validacion.md) están registrados por separado. Las pruebas reales de micrófono y OCI corresponden al participante.
+
+## Revisión de contenido público
+
+El job `Public content / no OCI` ejecuta `scripts/revisar_publicacion.py --history` sobre archivos permitidos e historial disponible, con checkout completo y permisos de lectura. Es una guarda heurística para rutas privadas y patrones; no es Gitleaks ni sustituye el escaneo local dedicado y la revisión de datos del cliente. No sube informes ni artefactos. El hook local opcional se describe en [Contribuir](../CONTRIBUTING.md).
 
 ## Permisos y dependencias del workflow
 
@@ -21,13 +25,13 @@ Esta edición usa SHA explícitos. GitHub también documenta [workflow dependenc
 
 No se usa caché de npm en este workflow. Se limita el tiempo de ejecución a 15 minutos y se cancelan ejecuciones anteriores del mismo grupo. El archivo [Dependabot](../.github/dependabot.yml) propone revisiones semanales de npm y Actions, sin fusionar cambios automáticamente. Revisar sus PR y repetir comprobaciones antes de aceptarlos.
 
-## Preparación del repositorio público por el mantenedor
+## Controles del repositorio público por el mantenedor
 
-Antes del primer push, confirmar titular/licencia y revisar contenido e historial del nuevo repositorio. Después, activar reportes privados de vulnerabilidades y verificar destinatario; activar detección/protección de secretos según disponibilidad y revisar alertas de dependencias. No asumir que detectarán todos los formatos de credenciales OCI.
+Antes de cada publicación, revisar contenido e historial de la rama. En el repositorio ya público, activar reportes privados de vulnerabilidades y verificar destinatario; activar detección/protección de secretos según disponibilidad y revisar alertas de dependencias. No asumir que detectarán todos los formatos de credenciales OCI.
 
 Configurar la rama principal para impedir force-push y eliminación, y exigir que pase `Node 24 / synthetic tests` cuando ese check exista en GitHub. Elegir revisiones compatibles con el número real de mantenedores; no exigir una aprobación que nadie pueda emitir. Limitar los permisos de Actions a lectura y no permitir que apruebe PR. Revisar y aprobar manualmente ejecuciones de contribuyentes externos según la configuración del repositorio.
 
-Estas son actividades del propietario en GitHub, no cambios realizados por estos archivos. El primer push y la guía de destino/raíz Git se preparan por separado después de validar el candidato.
+Estas son actividades del propietario en GitHub, no cambios realizados por estos archivos. Push y PR se autorizan por separado después de validar el candidato.
 
 ## Fuentes primarias
 
