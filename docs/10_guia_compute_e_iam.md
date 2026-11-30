@@ -1,12 +1,12 @@
 # Preparación guiada de Compute e IAM
 
-Estado: guía para la preparación posterior del entorno. La rama implementa Instance Principal, pero aún no se ha probado en Compute. No crea recursos ni acredita acceso al tenant. Todos los nombres son ejemplos genéricos; sustituir los placeholders solo en la consola o configuración privada, nunca en Git.
+La rama implementa Instance Principal y tiene validaciones locales. La prueba real en Compute sigue pendiente. Esta guía recoge el procedimiento de preparación revisado con el operador. Todos los nombres y rangos de red son ejemplos genéricos. Sustituir los marcadores únicamente en la consola o configuración privada.
 
 ## Cómo trabajaremos
 
 El usuario realiza cada configuración de OCI. El agente explicará un paso por vez y analizará el resultado antes de avanzar. Basta compartir el estado o un error sanitizado; no enviar claves privadas, tokens, archivos de configuración, capturas completas ni OCID reales al repositorio.
 
-El agente hará las pruebas autorizadas desde Compute cuando se acuerden acceso y comandos. La prueba con micrófono la hará el usuario desde su navegador con contenido ficticio. Las configuraciones de esta guía no se han ejecutado.
+El usuario realiza las pruebas reales desde Compute y la prueba con micrófono desde su navegador con contenido ficticio. El agente prepara instrucciones, valida archivos localmente y analiza resultados sanitizados. Cualquier operación remota del agente requiere una autorización expresa que identifique la operación concreta.
 
 ## Paso 1: confirmar alcance y compartimento
 
@@ -30,6 +30,24 @@ Para una subred privada, definir con el administrador la salida mediante NAT/pro
 
 Resultado esperado: ruta de acceso y salida acordadas sin exponer la interfaz. Recomendaciones de referencia: [aislar recursos y controlar el acceso](https://docs.oracle.com/en/solutions/oci-best-practices/isolate-resources-and-control-access1.html).
 
+### Crear una VCN con el asistente
+
+Para la modalidad de SSH directo con IPv4 pública, el operador puede preparar una red dedicada con el siguiente recorrido.
+
+1. Abrir **Networking → Virtual cloud networks** y seleccionar el compartimento de la PoC.
+2. Abrir **Start VCN Wizard → Create VCN with Internet Connectivity**.
+3. Escribir un nombre genérico, por ejemplo `speech-poc-vcn`, y confirmar el compartimento.
+4. Revisar los rangos propuestos por el asistente y comprobar que sean compatibles con las redes que se conectarán a la VCN. Como ejemplo, VCN `10.0.0.0/16`, subred pública `10.0.0.0/24` y privada `10.0.1.0/24`.
+5. Conservar DNS habilitado y utilizar IPv4 para este recorrido.
+6. Revisar la creación de las subredes, Internet Gateway, NAT Gateway y Service Gateway, junto con sus rutas y costos aplicables.
+7. Crear la red y esperar el estado **Available**.
+8. En la lista de seguridad asociada a la subred pública, editar la regla de ingreso TCP de destino `22`. Establecer como origen la IPv4 pública autorizada seguida de `/32`, conservar los puertos de origen en **All** y la regla con estado, **Stateless = No**.
+9. Confirmar que las reglas efectivas de la subred y de los NSG limitan SSH al origen autorizado. Mantener las reglas ICMP necesarias y la salida acordada.
+
+Consultar la IPv4 pública desde el Mac del operador, por ejemplo mediante `curl -4 https://checkip.amazonaws.com`. Con VPN o proxy, confirmar que el origen observado corresponde a la conexión SSH. Si cambia esa dirección, actualizar la regla antes de volver a conectarse.
+
+La ruta pública predeterminada debe apuntar al Internet Gateway. En la subred privada, revisar la salida por NAT y la ruta regional de servicios por Service Gateway. La interfaz de la aplicación se accede mediante el túnel SSH del paso 7.
+
 ## Paso 3: crear la máquina
 
 En **Compute → Instances → Create instance**, elegir el compartimento anterior, un nombre genérico como `speech-poc-vm`, imagen Linux soportada y actualizada, y una VM pequeña compatible con Node.js 24.x. Como punto de partida de esta PoC, evaluar 1 OCPU y 4 GB de memoria si la forma permite esos valores; es una propuesta inicial, no una medida de capacidad. El reconocimiento lo realiza Speech, no requiere GPU local.
@@ -38,9 +56,23 @@ Seleccionar la VCN, subred y NSG acordados. Cargar únicamente la clave SSH **p�
 
 Resultado esperado: instancia en **Running**, acceso SSH del operador disponible y OCID de instancia anotado en privado. Seguir los detalles vigentes de [Creating an Instance](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/launchinginstance.htm).
 
+### Selecciones del recorrido con Ampere A1
+
+La configuración inicial elegida para este recorrido es Oracle Linux 9 y `VM.Standard.A1.Flex`, con 2 OCPU y 12 GB de memoria. Es una propuesta de despliegue de la PoC, cuya ejecución real debe validar el operador. Usar Node.js 24.x para Linux ARM64. La disponibilidad y el costo se confirman en el tenant al crear la instancia.
+
+1. En **Basic information**, seleccionar el compartimento y un nombre genérico como `speech-poc-vm`. Revisar imagen, arquitectura y capacidad.
+2. En **Networking**, seleccionar la VCN existente y su subred pública regional.
+3. Conservar la asignación automática de IPv4 privada y habilitar la asignación automática de IPv4 pública. Mantener IPv6 desactivado para este recorrido.
+4. En **Add SSH keys**, se puede generar un par con **Generate a key pair for me** y descargar ambos archivos. Guardarlos en una carpeta privada excluida de Git. Antes de crear la VM, también se puede seleccionar **Upload public key file (.pub)** y cargar el archivo público descargado. Conservar la clave privada en el equipo del operador.
+5. En **Storage**, conservar el tamaño predeterminado del disco de arranque mostrado por la imagen, el cifrado en tránsito habilitado y las claves de cifrado administradas por Oracle. Para este recorrido basta el disco de arranque.
+6. En **Review**, revisar que la clave pública esté cargada y que coincidan imagen, capacidad, compartimento, red y almacenamiento. Consultar **View estimated cost** y crear la instancia cuando el operador acepte el importe.
+7. Esperar **Running**, anotar el OCID de la instancia en privado y continuar con el grupo dinámico.
+
+La carpeta local `api_keys_ocisicecom/` está excluida por nombre en el `.gitignore` de esta rama. Verificar cualquier otra ubicación privada antes de guardar claves. Los archivos SSH permiten el acceso del operador al sistema. La aplicación obtiene su identidad de OCI mediante Instance Principal.
+
 ## Paso 4: crear el grupo dinámico
 
-En **Identity & Security**, localizar **Dynamic groups**; según el tipo de IAM puede estar dentro del dominio de identidad correspondiente. Crear `speech-poc-dg` usando una única instancia como miembro, no todas las máquinas del compartimento.
+En **Identity & Security → Domains**, abrir el dominio de identidad correspondiente, seleccionar **Dynamic groups → Create dynamic group** y crear `speech-poc-dg`. La regla siguiente identifica una única instancia como miembro. En consolas con una organización distinta de IAM, localizar directamente **Dynamic groups**.
 
 Regla de ejemplo, que el usuario completa con el OCID real de la instancia:
 
@@ -82,7 +114,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8000:127.0.0.1:8000 <ALIAS_SSH_P
 
 El usuario abre `http://127.0.0.1:8000`. El alias y la clave privada permanecen en su configuración local. Bastion puede requerir un comando o ProxyCommand adicional obtenido de su sesión; se adaptará cuando se elija esa modalidad. Referencia de acceso: [Connecting to an Instance](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/accessinginstance.htm).
 
-El agente verificará desde Compute la app y la obtención del token, sin imprimirlo ni persistirlo. El usuario comprobará micrófono, WSS y dictado ficticio. No usar `curl` que imprima la respuesta del endpoint de sesión, `set -x`, volcados de variables ni trazas detalladas del SDK.
+El usuario verificará desde Compute la app y la obtención del token, sin imprimirlo ni persistirlo. También comprobará micrófono, WSS y dictado ficticio. No usar `curl` que imprima la respuesta del endpoint de sesión, `set -x`, volcados de variables ni trazas detalladas del SDK.
 
 Resultado esperado: comprobaciones separadas de configuración, identidad, autorización y dictado. Una página abierta no demuestra acceso a Speech; un token obtenido no demuestra transcripción.
 
@@ -96,6 +128,6 @@ Resultado esperado: comprobaciones separadas de configuración, identidad, autor
 | WSS no conecta | Salida del navegador, proxy corporativo y endpoint regional |
 | No hay audio | Permiso del navegador, dispositivo y contexto localhost |
 
-Registrar solo éxito o código de error sanitizado. Al terminar, el operador revisará qué recursos se pueden apagar o retirar, incluida la política de prueba y el almacenamiento que siga facturando. El agente cerrará únicamente sus procesos y conexiones de prueba.
+Registrar solo éxito o código de error sanitizado. Al terminar, el operador revisará qué recursos se pueden apagar o retirar, incluida la política de prueba y el almacenamiento que siga facturando.
 
 El siguiente paso es preparar el entorno tras aceptar la validación local de la rama. Cuando llegue la preparación del tenant, empezaremos juntos por el paso 1 y no se solicitarán todos los datos del entorno por adelantado.

@@ -3,6 +3,7 @@
 !.env.example
 .secrets/
 api_keys/
+api_keys_ocisicecom/
 *.pem
 *.key
 *.p12
