@@ -60,5 +60,8 @@
   "docs/imagenes/speech/01_endpoint_compartido.png",
   "docs/imagenes/speech/02_autorizacion_y_token.png",
   "docs/imagenes/speech/03_audio_y_texto.png",
-  "docs/imagenes/speech/04_sesiones_simultaneas.png"
+  "docs/imagenes/speech/04_sesiones_simultaneas.png",
+  "docs/09_diseno_instance_principal.md",
+  "docs/10_guia_compute_e_iam.md",
+  "docs/11_revision_publicacion_segura.md"
 ]

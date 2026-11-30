@@ -15,7 +15,7 @@ node_modules/
 dist/
 salidas_locales/
 distribucion_local/
-_plans/
+/_plans/
 *.log
 *.wav
 *.mp3

@@ -1,5 +1,15 @@
 # PoC local de OCI Speech realtime
 
+## Trabajo en la rama Instance Principal
+
+Esta rama prepara la ejecución del backend en OCI Compute exclusivamente con Instance Principal, sin SSO ni API keys. **El cambio de autenticación todavía no está implementado**: el inicio rápido siguiente describe la versión anterior.
+
+- [Diseño y cambios previstos](docs/09_diseno_instance_principal.md).
+- [Guía de preparación de Compute, red e IAM](docs/10_guia_compute_e_iam.md).
+- [Revisión del repositorio público y controles preventivos](docs/11_revision_publicacion_segura.md).
+
+## Versión anterior: ejecución local con API key
+
 Aplicación local para convertir tu voz en texto con OCI Speech: micrófono, resultados mientras hablas y puntuación automática, usando Oracle ASR en la región Bogotá.
 
 **[Cómo funciona OCI Speech: explicación con diagramas](docs/08_endpoint_sesiones_y_token.md)**
