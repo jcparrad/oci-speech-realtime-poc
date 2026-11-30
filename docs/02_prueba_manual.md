@@ -1,6 +1,6 @@
 # Prueba manual de dictado con OCI Speech
 
-Esta prueba de micrófono la ejecuta el participante desde su navegador, con el backend en Compute y acceso por túnel SSH. Las comprobaciones remotas del agente se acuerdan por separado y no incluyen audio. Los resultados esperados de esta guía son criterios de observación, no resultados ya comprobados.
+El participante realiza esta prueba desde el navegador de su equipo, con el backend activo en Compute y acceso por túnel SSH. Los pasos permiten comprobar el dictado en cada instalación. La confirmación funcional del despliegue de referencia está registrada en la [evidencia de validación](04_fuentes_y_validacion.md).
 
 ## Preparación
 

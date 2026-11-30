@@ -6,7 +6,7 @@ Revisión inicial de la fase de diseño, el 30 de noviembre de 2026, sobre `ae44
 
 La rama usa ahora exclusivamente Instance Principal; se retiraron la plantilla de config personal y los dos PNG de autorización/recorrido obsoletos, reemplazados por diagramas Mermaid en la guía. Se preservan en el historial. Quedan dos PNG generales sin información de despliegue.
 
-`scripts/revisar_publicacion.py` agrega una guarda acotada de rutas y patrones que solo informa ubicaciones y tipos. Se verificó con rutas y cadenas sintéticas, y se ejecutó sobre entrega e historial disponible sin hallazgos. El job `Public content / no OCI` la ejecutará sin credenciales OCI. El [hook opcional](../scripts/pre-commit) revisa el índice y exige además Gitleaks; no se activó automáticamente ni se sustituyeron hooks del usuario.
+`scripts/revisar_publicacion.py` agrega una guarda acotada de rutas y patrones que solo informa ubicaciones y tipos. Se verificó con rutas y cadenas sintéticas, y se ejecutó sobre entrega e historial disponible sin hallazgos. El job `Public content / no OCI` la ejecuta en CI. El [hook opcional](../scripts/pre-commit) revisa el índice y exige además Gitleaks. El mantenedor decide si activa ese hook en su copia local.
 
 El ZIP incluye `.gitignore` en su raíz, además del de la app, para proteger también una carpeta privada hermana al extraer. Se distribuye por lista permitida y los archivos generados quedan ignorados. La versión con Instance Principal se publicó y se integró en `main` mediante la revisión `c0468e1`.
 
