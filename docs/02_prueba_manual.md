@@ -4,8 +4,8 @@ Esta prueba de micrófono la ejecuta el participante desde su navegador, con el 
 
 ## Preparación
 
-1. Sigue la [guía de Compute e IAM](10_guia_compute_e_iam.md) y la [configuración de Instance Principal](01_credenciales.md). Usa una revisión aprobada de esta rama.
-2. En Compute, desde la raíz del proyecto ejecuta `npm run build` y después `npm start`. En tu equipo abre el túnel SSH descrito en la guía, con el mismo puerto local/remoto. No abras el puerto HTTP en la red.
+1. Para una instalación nueva, sigue la [guía de Compute e IAM](10_guia_compute_e_iam.md). Para una instalación existente, sigue [volver a usar la instalación](10_guia_compute_e_iam.md#volver-a-usar-la-instalación). En ambos casos debe quedar activo el servicio de la aplicación en la VM.
+2. En la **terminal del Mac**, abre el [túnel SSH](10_guia_compute_e_iam.md#paso-7-túnel-y-pruebas) y mantén esa terminal abierta. Usa el mismo puerto local y remoto.
 3. Abre o recarga `http://127.0.0.1:8000`. Comprueba que muestra **Dictado con OCI**, Bogotá, Oracle ASR, español y puntuación automática. La vista debe permanecer vacía hasta recibir resultados de lo que dictes. La configuración visible todavía no confirma una sesión conectada.
 4. Si ves una interfaz antigua o texto prefabricado sin hablar, revisa la terminal, la carpeta y el puerto: no estás usando la instancia actualizada. No continúes esa prueba.
 
@@ -55,7 +55,7 @@ Estas comprobaciones son opcionales y corresponden al participante:
 | OCI rechaza autorización | Revisa grupo dinámico, política, compartimento y propagación con el administrador |
 | Falla el WebSocket | Revisa proxy, firewall y acceso WSS a la región Bogotá; no desactives controles corporativos |
 | Esperar cinco segundos para otra sesión | Espera el intervalo antes de pulsar de nuevo |
-| Puerto local ocupado | Detén tu servidor anterior o arranca con `npm start -- --port=8001` y usa 8001 en ambos extremos del túnel y en el navegador |
+| SSH indica que el puerto local está ocupado | En el Mac, comprueba si ya tienes un túnel abierto y úsalo o cierra esa terminal antes de abrir otro. La instalación con servicio utiliza 8000 en ambos extremos |
 | Cierre sin confirmación final | Revisa el último texto; no lo interpretes como garantía de pérdida ni de recepción completa |
 
 Usa localhost o `127.0.0.1`, no un archivo `file://` ni una dirección HTTP remota para abrir la app. El micrófono necesita un contexto permitido por el navegador; consulta la [referencia de getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
@@ -64,6 +64,6 @@ Usa localhost o `127.0.0.1`, no un archivo `file://` ni una dirección HTTP remo
 
 Indica modo, versión de Node, navegador/OS, paso que falló y mensaje saneado. Si comparas precisión, anota qué pronunciaste y qué apareció, usando el texto ficticio. No atribuyas un porcentaje de exactitud a los valores de confianza del modelo.
 
-No compartas `.env`, config, privada, passphrase, token, headers de autenticación ni capturas de la pestaña de red. Si compartes eventos de transcripción, revisa antes su texto: el visor omite autenticación, pero contiene lo dictado. Al terminar, detén el servidor con `Ctrl+C`.
+Comparte únicamente revisión, paso, mensaje sanitizado y observaciones sobre contenido ficticio. Si compartes eventos de transcripción, revisa antes su texto porque contienen lo dictado. Al terminar, pulsa **Detener** en la aplicación y cierra el túnel con `Ctrl+C` en su terminal del Mac. El operador decide cuándo [detener el servicio de la VM](10_guia_compute_e_iam.md#volver-a-usar-la-instalación).
 
 Los [resultados de validación local](04_fuentes_y_validacion.md) identifican las comprobaciones ya ejecutadas y los límites de revisión visual, Windows y acceso real.
