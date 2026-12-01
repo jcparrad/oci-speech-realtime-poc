@@ -14,7 +14,7 @@
   "dependencies": {
     "@oracle/oci-ai-speech-realtime-web": "2.2.0",
     "oci-aispeech": "2.147.0",
-    "oci-common": "2.147.0"
+    "oci-common": "2.148.0"
   },
   "devDependencies": {
     "@types/node": "24.0.0",
