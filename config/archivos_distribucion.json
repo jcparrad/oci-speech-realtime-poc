@@ -63,6 +63,7 @@
   "docs/09_diseno_instance_principal.md",
   "docs/10_guia_compute_e_iam.md",
   "docs/11_revision_publicacion_segura.md",
+  "docs/12_glosario_transcripcion.md",
   "tests/auth.test.ts",
   "scripts/revisar_publicacion.py",
   "scripts/pre-commit"

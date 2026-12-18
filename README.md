@@ -35,7 +35,9 @@ El operador mantiene la aplicación activa en Compute. Desde tu equipo, abre el 
 
 La aplicación escucha en `127.0.0.1:8000` dentro de Compute. El túnel da acceso a esa dirección desde tu equipo. El navegador también necesita salida WSS directa a Speech para transmitir audio y recibir texto. Al terminar, detén el dictado y cierra el túnel. El operador administra el servicio de la VM.
 
-En **Glosario**, escribe una palabra o frase por línea y pulsa **Publicar glosario**. OCI puede tardar en preparar la personalización. La demo consulta el estado automáticamente y muestra **OCI está preparando el glosario** mientras espera. Cuando aparezca **Glosario disponible**, activa **Usar glosario** para la siguiente sesión. Para comparar, repite el mismo texto con el control apagado. El backend necesita autorización para crear y consultar personalizaciones de Speech en el compartimento configurado. Consulta la [prueba de glosario](docs/02_prueba_manual.md#comparar-con-un-glosario) y la [configuración de almacenamiento del servicio](docs/10_guia_compute_e_iam.md#mantener-la-aplicación-activa).
+### Glosario de transcripción
+
+La demo permite publicar palabras y frases y activar el glosario para la siguiente sesión de dictado. La [guía del glosario](docs/12_glosario_transcripcion.md) explica cómo usarlo, qué ocurre mientras OCI lo prepara y dónde está el código.
 
 ## Validación y ayuda
 
