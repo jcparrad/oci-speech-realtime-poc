@@ -3,6 +3,7 @@
 @media(min-width:1500px){.heading{padding-top:60px}.dictation{min-height:510px}.text-area{min-height:295px}}
 @media(max-width:850px){.shell{padding:0 22px}.workspace{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column;padding-top:30px}h1{font-size:35px}.dictation{padding:20px}.text-area{font-size:18px;min-height:240px}.settings dl{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.poc{font-size:8px;letter-spacing:1px}header{height:85px}.event-panel small{display:block;float:none;margin:8px 0 0}footer{gap:15px;font-size:9px}.text-meta{font-size:9px}.actions{gap:5px}button{padding:11px 13px}button.primary{min-width:145px}}
 .glossary{margin-top:14px}
+.glossary .status{overflow-wrap:anywhere}
 .glossary label{display:block;font-size:12px;color:#53664a}
 .glossary textarea{display:block;width:100%;resize:vertical;min-height:95px;margin:8px 0 10px;padding:9px;border:1px solid #d8dfd1;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:13px}
 .glossary textarea:focus-visible,.glossary input:focus-visible{outline:3px solid #a1bb80;outline-offset:3px}

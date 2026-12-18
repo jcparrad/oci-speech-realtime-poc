@@ -81,7 +81,7 @@ test('publication rejection retains the OCI request reference and omits the upst
   t.after(() => rm(dir, { recursive: true, force: true }));
   const glossary = await openGlossary(config, join(dir, 'state.json'), async () => ({
     async createCustomization() {
-      throw Object.assign(new Error('Invalid entityType containing synthetic-private-data'), {
+      throw Object.assign(new Error('Invalid entityType for SPOA followed by an identifier ocid1.speechcustomization.oc1..fake0001'), {
         statusCode: 400, serviceCode: 'InvalidParameter', opcRequestId: 'synthetic-request/reference',
       });
     },
@@ -89,8 +89,23 @@ test('publication rejection retains the OCI request reference and omits the upst
   }));
   const result = await glossary.publish('SPOA');
   assert.equal(result.status, 'failed');
-  assert.match(result.message ?? '', /tipo de entidad.*HTTP 400 \(InvalidParameter\).*synthetic-request\/reference/);
-  assert.doesNotMatch(result.message ?? '', /synthetic-private-data|SPOA/);
+  assert.match(result.message ?? '', /tipo de entidad.*HTTP 400 \(InvalidParameter\).*Invalid entityType for \[término omitido\].*synthetic-request\/reference/);
+  assert.doesNotMatch(result.message ?? '', /fake0001|SPOA/);
+});
+
+test('validation details with credentials or request payloads remain hidden', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'speech-glossary-private-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const messages = ['Authorization: Bearer synthetic-value', 'Rejected payload {"sample":"synthetic-value"}'];
+  const glossary = await openGlossary(config, join(dir, 'state.json'), async () => ({
+    async createCustomization() { throw Object.assign(new Error(messages.shift()), { statusCode: 400 }); },
+    async getCustomization() { throw new Error('Must not poll a rejected publication'); },
+  }));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await glossary.publish('SPOA');
+    assert.match(result.message ?? '', /HTTP 400/);
+    assert.doesNotMatch(result.message ?? '', /Detalle de OCI|synthetic-value/);
+  }
 });
 
 test('a lost create response can be retried after restart with the same token and no parallel publication', async t => {

@@ -74,9 +74,23 @@ function statusCode(error: unknown) {
   return error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 0;
 }
 
-function cloudDiagnostic(error: unknown) {
+function validationDetail(message: string, terms: string[]) {
+  // Inspect only the first line of the service validation message, never the SDK error or response object.
+  let detail = message.split(/[\r\n\u2028\u2029]/u, 1)[0].normalize('NFC');
+  detail = detail.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim();
+  // Detailed payloads or authentication metadata are unsuitable for the browser and the state file.
+  if (!detail || /[{}]|\b(?:authorization|bearer|token|password|secret|credentials?|passphrase|private[ -]?key)\b/i.test(detail)) return '';
+  detail = detail.replace(/\b(?:ocid1\.[a-z0-9._-]+|https?:\/\/[^\s]+|[A-Za-z0-9_=-]{32,})/gi, '[omitido]');
+  for (const term of [...terms].sort((a, b) => b.length - a.length)) {
+    const literal = term.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&');
+    detail = detail.replace(new RegExp(`(?<![\\p{L}\\p{N}])${literal}(?![\\p{L}\\p{N}])`, 'giu'), '[término omitido]');
+  }
+  const shortened = detail.length > 260 ? `${detail.slice(0, 260).trimEnd()}…` : detail;
+  return shortened ? `Detalle de OCI — ${shortened}` : '';
+}
+
+function cloudDiagnostic(error: unknown, terms?: string[]) {
   if (!error || typeof error !== 'object') return '';
-  // OCI messages can include parts of the submitted list. Return only recognized fields and request metadata.
   const details = 'message' in error && typeof error.message === 'string' ? error.message : '';
   const fields = [
     [/reference.?examples?/i, 'los ejemplos de contexto'],
@@ -93,6 +107,7 @@ function cloudDiagnostic(error: unknown) {
   return [
     field ? `OCI menciona ${field}.` : '',
     http >= 400 && http <= 599 ? `HTTP ${http}${code ? ` (${code})` : ''}.` : '',
+    terms && (http === 400 || http === 422) ? validationDetail(details, terms) : '',
     requestId ? `Referencia OCI ${requestId}.` : '',
   ].filter(Boolean).map(item => ` ${item}`).join('');
 }
@@ -212,7 +227,7 @@ export async function openGlossary(config: InstanceConfig, path: string, client:
         const status = statusCode(error);
         const rejected = error instanceof InstanceIdentityError || [400, 401, 403, 404, 422].includes(status);
         const failure = ([400, 422].includes(status) ? 'OCI rechazó la lista o los parámetros del glosario.' :
-          cloudFailure(error, false)) + cloudDiagnostic(error);
+          cloudFailure(error, false)) + cloudDiagnostic(error, terms);
         await save({ ...state, pending: rejected ? undefined : pending, failure });
         return { ...view(), status: state.pending ? 'retry' : 'failed' };
       }
