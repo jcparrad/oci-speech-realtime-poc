@@ -38,6 +38,8 @@ test('publishes an entity list, resumes polling after restart and keeps an activ
       assert.equal(request.createCustomizationDetails.modelDetails.languageCode, 'es-ES');
       assert.equal(request.createCustomizationDetails.compartmentId, config.compartmentId);
       const serialized = JSON.parse(JSON.stringify(models.CreateCustomizationDetails.getJsonObj(request.createCustomizationDetails)));
+      assert.match(serialized.displayName, /^[A-Za-z0-9_-]+$/);
+      assert.equal(serialized.displayName, `glosario-demo-speech-${request.opcRetryToken}`);
       const dataset = serialized.trainingDataset as models.EntityListDataset;
       assert.equal(dataset.datasetType, 'ENTITY_LIST');
       assert.equal(dataset.entityList?.length, 1);
@@ -115,9 +117,11 @@ test('a lost create response can be retried after restart with the same token an
   let release!: () => void;
   const firstAttempt = new Promise<void>(resolve => { release = resolve; });
   const retryTokens: Array<string | undefined> = [];
+  const displayNames: Array<string | undefined> = [];
   const client: Pick<AIServiceSpeechClient, 'createCustomization' | 'getCustomization'> = {
     async createCustomization(request) {
       retryTokens.push(request.opcRetryToken);
+      displayNames.push(request.createCustomizationDetails.displayName);
       if (retryTokens.length === 1) {
         await firstAttempt;
         throw new Error('synthetic server failure with private data');
@@ -140,4 +144,5 @@ test('a lost create response can be retried after restart with the same token an
   assert.equal((await glossary.publish('SPOA')).customizationId, firstId);
   assert.ok(retryTokens[0]);
   assert.deepEqual(retryTokens, [retryTokens[0], retryTokens[0]]);
+  assert.deepEqual(displayNames, retryTokens.map(value => `glosario-demo-speech-${value}`));
 });

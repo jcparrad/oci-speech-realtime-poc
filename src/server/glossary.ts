@@ -93,6 +93,7 @@ function cloudDiagnostic(error: unknown, terms?: string[]) {
   if (!error || typeof error !== 'object') return '';
   const details = 'message' in error && typeof error.message === 'string' ? error.message : '';
   const fields = [
+    [/display.?name/i, 'el nombre del glosario'],
     [/reference.?examples?/i, 'los ejemplos de contexto'],
     [/entity.?type/i, 'el tipo de entidad'],
     [/entity.?value|entity.?list|training.?dataset/i, 'la lista de términos'],
@@ -211,7 +212,7 @@ export async function openGlossary(config: InstanceConfig, path: string, client:
           retryConfiguration: NoRetryConfigurationDetails,
           createCustomizationDetails: {
             compartmentId: config.compartmentId,
-            displayName: 'Glosario demo Speech',
+            displayName: `glosario-demo-speech-${pending.retryToken}`,
             modelDetails: { domain: models.CustomizationModelDetails.Domain.Generic, languageCode: settings.languageCode },
             trainingDataset: {
               datasetType: 'ENTITY_LIST',
