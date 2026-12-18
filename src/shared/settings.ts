@@ -6,3 +6,11 @@ export const settings = Object.freeze({
 });
 export const speechEndpoint = 'wss://realtime.aiservice.sa-bogota-1.oci.oraclecloud.com/ws/transcribe/stream';
 export interface SessionToken { token: string; sessionId: string; compartmentId: string }
+
+export const glossaryInputLimits = { terms: 100, termLength: 120, textLength: 16000 };
+export interface GlossaryView {
+  customizationId?: string;
+  status: 'unconfigured' | 'active' | 'publishing' | 'retry' | 'failed';
+  terms: string[];
+  message?: string;
+}

@@ -241,7 +241,7 @@ sudo stat -c '%a %U:%G' /opt/speech-poc/app/.env
 sudo -u speechpoc git -C /opt/speech-poc/app check-ignore .env
 ```
 
-Se espera `600 speechpoc:speechpoc` y `.env` como ruta ignorada. La configuración usa exactamente esos dos campos. Consulta el formato y los errores de configuración en la [guía de .env](01_credenciales.md).
+Se espera `600 speechpoc:speechpoc` y `.env` como ruta ignorada. Consulta los campos admitidos y los errores de configuración en la [guía de .env](01_credenciales.md).
 
 ### Mantener la aplicación activa
 
@@ -251,7 +251,13 @@ En la **terminal de la VM**, prepara el servicio después de crear el `.env`. El
 sudo test -e /etc/systemd/system/speech-poc.service && echo EXISTE || echo NUEVO
 ```
 
-Si aparece `EXISTE`, continúa en [volver a usar la instalación](#volver-a-usar-la-instalación). Si aparece `NUEVO`, abre el editor.
+Si aparece `EXISTE`, comprueba que la unidad incluya la ruta de escritura del glosario descrita abajo antes de continuar en [volver a usar la instalación](#volver-a-usar-la-instalación). Si aparece `NUEVO`, crea la unidad con el ejemplo.
+
+Para publicar glosarios, prepara el directorio privado junto a la app. Si la unidad ya existe, agrega `ReadWritePaths=/opt/speech-poc/.secrets` a su sección `[Service]` y recarga la configuración de systemd antes de reiniciar.
+
+```sh
+sudo install -d -m 0700 -o speechpoc -g speechpoc /opt/speech-poc/.secrets
+```
 
 ```sh
 sudo vi /etc/systemd/system/speech-poc.service
@@ -278,6 +284,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
+ReadWritePaths=/opt/speech-poc/.secrets
 
 [Install]
 WantedBy=multi-user.target

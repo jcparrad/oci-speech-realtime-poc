@@ -3,10 +3,22 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { settings, type SessionToken } from '../shared/settings.ts';
 import { InstanceIdentityError } from './auth.ts';
+import { GlossaryRequestError, type Glossary } from './glossary.ts';
 
 interface Options {
   port: number; publicDir: string; issue: () => Promise<SessionToken>;
   now?: () => number;
+  glossary?: Glossary;
+}
+
+async function readBody(req: IncomingMessage, limit: number) {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size <= limit) chunks.push(chunk);
+  }
+  return size > limit ? undefined : Buffer.concat(chunks).toString('utf8');
 }
 export function makeServer(options: Options) {
   let busy = false, lastIssue = -Infinity;
@@ -33,21 +45,39 @@ export function makeServer(options: Options) {
     if (req.headers['sec-fetch-site'] === 'cross-site') {
       json(res, 403, { error: 'Origen no permitido.' }); return;
     }
+    const localWrite = req.headers.origin === `http://${host}` && req.headers['x-speech-poc'] === '1' &&
+      req.headers['content-type'] === 'application/json';
     if (req.method === 'GET' && req.url === '/api/config') {
-      json(res, 200, { mode: 'live', settings }); return;
+      json(res, 200, { mode: 'live', settings, glossary: options.glossary?.view() }); return;
+    }
+    if (req.url === '/api/glossary' && options.glossary) {
+      try {
+        if (req.method === 'GET') {
+          json(res, 200, await options.glossary.refresh()); return;
+        }
+        if (req.method !== 'POST') { json(res, 405, { error: 'Usa GET o POST.' }); return; }
+        if (!localWrite) { json(res, 403, { error: 'Solicitud local no permitida.' }); return; }
+        const body = await readBody(req, 32 * 1024);
+        if (body === undefined) { json(res, 413, { error: 'Solicitud demasiado grande.' }); return; }
+        const payload: unknown = JSON.parse(body);
+        if (!payload || typeof payload !== 'object' || !('terms' in payload) || Object.keys(payload).length !== 1) {
+          json(res, 400, { error: 'Envía una lista de términos para publicar.' }); return;
+        }
+        json(res, 200, await options.glossary.publish(payload.terms));
+      } catch (error) {
+        if (error instanceof SyntaxError) json(res, 400, { error: 'El cuerpo debe ser JSON válido.' });
+        else if (error instanceof GlossaryRequestError) json(res, error.status, { error: error.message });
+        else json(res, 503, { error: 'No se pudo guardar o consultar el glosario. Revisa el almacenamiento de la PoC.' });
+      }
+      return;
     }
     if (req.url === '/api/speech/session') {
       if (req.method !== 'POST') { json(res, 405, { error: 'Usa POST.' }); return; }
-      if (req.headers.origin !== `http://${host}` || req.headers['x-speech-poc'] !== '1' ||
-          req.headers['content-type'] !== 'application/json') {
+      if (!localWrite) {
         json(res, 403, { error: 'Solicitud local no permitida.' }); return;
       }
-      let body = '', oversized = false;
-      for await (const chunk of req) {
-        if (Buffer.byteLength(body) + chunk.length > 128) oversized = true;
-        if (!oversized) body += chunk.toString();
-      }
-      if (oversized) { json(res, 413, { error: 'Solicitud demasiado grande.' }); return; }
+      const body = await readBody(req, 128);
+      if (body === undefined) { json(res, 413, { error: 'Solicitud demasiado grande.' }); return; }
       if (body.trim() !== '{}') { json(res, 400, { error: 'El cuerpo debe ser {}.' }); return; }
       if (busy || now() - lastIssue < 5000) { json(res, 429, { error: 'Espera cinco segundos antes de otra sesión.' }); return; }
       busy = true; lastIssue = now();

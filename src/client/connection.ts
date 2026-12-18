@@ -5,13 +5,17 @@ import {
 } from '@oracle/oci-ai-speech-realtime-web';
 import { settings, speechEndpoint, type SessionToken } from '../shared/settings.ts';
 
-export function websocketUrl(): string {
+export function websocketUrl(customizationId?: string): string {
   const query = new URLSearchParams({ ...Object.fromEntries(Object.entries(settings).filter(([k]) => k !== 'region')),
     modelDomain: RealtimeParametersModelDomainEnum.GENERIC,
     punctuation: RealtimeParametersPunctuationEnum.AUTO,
     stabilizePartialResults: RealtimeParametersStabilizePartialResultsEnum.MEDIUM,
     isAckEnabled: 'false',
   } as Record<string, string>);
+  if (customizationId) {
+    query.set('customizations', JSON.stringify([{ customizationId }]));
+    query.set('shouldIgnoreInvalidCustomizations', 'false');
+  }
   return `${speechEndpoint}?${query}`;
 }
 
@@ -25,9 +29,9 @@ export class SpeechConnection {
     this.onResult = onResult; this.onFailure = onFailure;
   }
 
-  open(value: SessionToken): Promise<void> {
+  open(value: SessionToken, customizationId?: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const socket = this.socket = new WebSocket(websocketUrl());
+      const socket = this.socket = new WebSocket(websocketUrl(customizationId));
       let ready = false;
       const fail = (text: string) => {
         if (!ready) reject(new Error(text)); else if (!this.intentional) this.onFailure(text);
@@ -54,7 +58,9 @@ export class SpeechConnection {
         } else if (data.event === 'RESULT') this.onResult(data);
         else if (data.event === 'ERROR') {
           const code = typeof data.code === 'number' ? ` (${data.code})` : '';
-          fail(`OCI informó un error de sesión${code}. Revisa autorización, región o cuota.`);
+        fail(customizationId && !ready
+          ? `OCI rechazó la sesión con glosario${code}. Revisa la personalización y su acceso.`
+          : `OCI informó un error de sesión${code}. Revisa autorización, región o cuota.`);
         }
       };
       socket.onerror = () => { fail('Falló el WebSocket. Revisa red, proxy y acceso a OCI.'); clearTimeout(timer); };

@@ -12,7 +12,7 @@ La plantilla [`.env.example`](../.env.example) es compartible. El archivo `.env`
 git check-ignore -v .env .secrets/oci/clave-ficticia.pem
 ```
 
-El operador crea `.env` sin sobrescribir otro existente y con permisos `600` en Linux. Su contenido consta exactamente de dos campos, sin comillas:
+El operador crea `.env` sin sobrescribir otro existente y con permisos `600` en Linux. Estos son los dos campos obligatorios, sin comillas.
 
 ```dotenv
 OCI_REGION=sa-bogota-1
@@ -28,7 +28,7 @@ Sustituye `REEMPLAZAR_CON_OCID_DEL_COMPARTIMENTO` por el OCID copiado desde **Co
 | OCID del compartimento | Sentencia de la política y OCI_COMPARTMENT_ID en el .env de Compute |
 | Clave SSH privada | Conexión del Mac a la VM |
 
-La ruta de la clave SSH se utiliza en el comando `ssh` de la terminal del Mac. El `.env` de la aplicación contiene únicamente región y compartimento.
+La ruta de la clave SSH se utiliza en el comando `ssh` de la terminal del Mac. El campo opcional `OCI_SPEECH_CUSTOMIZATION_ID` referencia un glosario existente. Una vez activa una publicación de la propia demo, la app usa esa revisión.
 
 Si editas la configuración de una instalación con servicio activo, guarda el archivo y sigue el [procedimiento de reinicio del servicio](10_guia_compute_e_iam.md#volver-a-usar-la-instalación) para aplicar el cambio.
 
@@ -38,7 +38,7 @@ No reutilices `.env` con `OCI_CONFIG_FILE` o `OCI_CONFIG_PROFILE`. El operador l
 
 ## Autenticación y errores
 
-Al iniciar dictado, el backend crea el proveedor Instance Principal, comprueba que la instancia esté en Bogotá y llama a Speech. Si la identidad no está disponible responde `503` con un mensaje sanitizado. Un rechazo de autorización de OCI se comunica sin volcar respuestas, cabeceras ni tokens. No hay fallback a perfiles, claves o usuario de consola.
+Al iniciar dictado o publicar un glosario, el backend crea el proveedor Instance Principal, comprueba que la instancia esté en Bogotá y llama a Speech. Si la identidad no está disponible, la app informa el fallo. Un rechazo de autorización de OCI se comunica sin volcar respuestas, cabeceras ni tokens.
 
 Si ejecutas el backend en un portátil, podrás validar archivos y build, pero no autenticar una sesión real con este modo. Para dictar usa Compute y el túnel. Revisa metadata, red, reloj, grupo, política y propagación según la guía; no amplíes permisos sin revisar el motivo.
 

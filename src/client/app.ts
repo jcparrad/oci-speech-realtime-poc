@@ -2,11 +2,19 @@ import { Microphone } from './audio.ts';
 import { SpeechConnection } from './connection.ts';
 import { Transcript, safeResult } from '../shared/transcript.ts';
 import { finalizationConfirmed } from '../shared/drain.ts';
-import type { SessionToken } from '../shared/settings.ts';
+import { glossaryInputLimits, type GlossaryView, type SessionToken } from '../shared/settings.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const start = el<HTMLButtonElement>('start'), stop = el<HTMLButtonElement>('stop');
 const clear = el<HTMLButtonElement>('clear');
+const terms = el<HTMLTextAreaElement>('glossary-terms');
+const publishGlossary = el<HTMLButtonElement>('publish-glossary');
+const useGlossary = el<HTMLInputElement>('use-glossary');
+const glossaryStatus = el('glossary-status');
+terms.maxLength = glossaryInputLimits.textLength;
+let glossary: GlossaryView | undefined;
+let publishing = false;
+let glossaryPoll: ReturnType<typeof setTimeout> | undefined;
 let transcript = new Transcript();
 let connection: SpeechConnection | undefined, microphone: Microphone | undefined;
 let controller: AbortController | undefined;
@@ -26,7 +34,80 @@ function controls(next: typeof phase) {
   clear.disabled = phase !== 'idle';
   el('live-dot').classList.toggle('active', phase === 'recording');
   el('session-state').textContent = { idle: 'En espera', starting: 'Conectando', recording: 'Escuchando', stopping: 'Finalizando' }[phase];
+  glossaryControls();
 }
+
+function glossaryControls() {
+  const idle = phase === 'idle';
+  const pending = glossary?.status === 'publishing';
+  terms.disabled = !glossary || !idle || publishing || pending || glossary.status === 'retry';
+  publishGlossary.disabled = !glossary || !idle || publishing || pending || !terms.value?.trim();
+  useGlossary.disabled = !idle || !glossary?.customizationId;
+  if (!glossary?.customizationId) useGlossary.checked = false;
+  publishGlossary.textContent = glossary?.status === 'retry' ? 'Reintentar publicación' : 'Publicar glosario';
+}
+
+function renderGlossary(value?: GlossaryView, initialize = false) {
+  glossary = value;
+  if (value && (initialize || value.status === 'retry')) terms.value = value.terms.join('\n');
+  glossaryStatus.textContent = value?.message ?? ({
+    unconfigured: 'Agrega la lista y publícala para usarla en el dictado.',
+    active: 'Glosario disponible.',
+    publishing: value?.customizationId ? 'Preparando la nueva versión. La anterior sigue disponible.' : 'OCI está preparando el glosario.',
+    retry: 'Reintenta la publicación con la misma lista.',
+    failed: 'El glosario no se pudo publicar.',
+  })[value?.status ?? 'unconfigured'];
+  if (!value) glossaryStatus.textContent = 'La gestión de glosarios no está disponible.';
+  glossaryStatus.dataset.error = String(Boolean(value?.message) || value?.status === 'failed');
+  glossaryControls();
+}
+
+function scheduleGlossaryCheck() {
+  clearTimeout(glossaryPoll);
+  if (glossary?.status === 'publishing') glossaryPoll = setTimeout(() => { void checkGlossary(); }, 3500);
+}
+
+async function checkGlossary() {
+  try {
+    const response = await fetch('/api/glossary');
+    if (!response.ok) throw new Error();
+    renderGlossary(await response.json());
+  } catch {
+    glossaryStatus.textContent = 'No se pudo consultar el estado del glosario.';
+    glossaryStatus.dataset.error = 'true';
+  }
+  scheduleGlossaryCheck();
+}
+
+terms.addEventListener('input', glossaryControls);
+publishGlossary.addEventListener('click', async () => {
+  if (publishGlossary.disabled) return;
+  publishing = true;
+  glossaryControls();
+  glossaryStatus.textContent = 'Enviando la lista a OCI…';
+  glossaryStatus.dataset.error = 'false';
+  try {
+    const response = await fetch('/api/glossary', { method: 'POST', headers: {
+      'Content-Type': 'application/json', 'X-Speech-PoC': '1',
+    }, body: JSON.stringify({ terms: terms.value }) });
+    const payload = await response.json();
+    if (!response.ok) {
+      await checkGlossary();
+      glossaryStatus.textContent = payload.error ?? 'No se pudo publicar el glosario.';
+      glossaryStatus.dataset.error = 'true';
+    } else {
+      renderGlossary(payload);
+    }
+  } catch {
+    await checkGlossary();
+    glossaryStatus.textContent = 'No se pudo confirmar la solicitud de publicación.';
+    glossaryStatus.dataset.error = 'true';
+  } finally {
+    publishing = false;
+    glossaryControls();
+    scheduleGlossaryCheck();
+  }
+});
 function render() {
   const combined = [finalTextBeforeRun, transcript.finalText].filter(Boolean).join(' ');
   el('final').textContent = combined;
@@ -51,6 +132,7 @@ function fail(text: string) {
 }
 start.addEventListener('click', async () => {
   if (!configured || phase !== 'idle') return;
+  const customizationId = useGlossary.checked ? glossary?.customizationId : undefined;
   if (transcript.hasPending) { status('Hay texto provisional sin confirmar. Revísalo y usa Limpiar antes de otra prueba.', true); return; }
   finalTextBeforeRun = [finalTextBeforeRun, transcript.finalText].filter(Boolean).join(' ');
   transcript = new Transcript(); render();
@@ -77,7 +159,7 @@ start.addEventListener('click', async () => {
     if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'No se obtuvo autorización.');
     if (typeof payload.token !== 'string' || typeof payload.compartmentId !== 'string') throw new Error('Respuesta de autorización inválida.');
     if (thisRun !== run) return;
-    await connection.open(payload as SessionToken);
+    await connection.open(payload as SessionToken, customizationId);
     if (thisRun !== run) return;
     microphone.start(); startedAt = Date.now(); controls('recording'); status('Habla con naturalidad. La puntuación se añade automáticamente.');
   } catch (error) {
@@ -124,11 +206,13 @@ setInterval(() => {
     if (seconds >= 300 && phase === 'recording') stop.click();
   }
 }, 250);
-window.addEventListener('pagehide', () => { ++run; controller?.abort(); microphone?.dispose(); connection?.close(); });
+window.addEventListener('pagehide', () => { ++run; clearTimeout(glossaryPoll); controller?.abort(); microphone?.dispose(); connection?.close(); });
 
 controls('idle'); start.disabled = true;
 fetch('/api/config').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(config => {
   if (config?.mode !== 'live') throw new Error('Configuración de servidor incompatible.');
+  renderGlossary(config.glossary, true);
+  scheduleGlossaryCheck();
   configured = true;
   el('mode').textContent = 'Dictado con OCI';
   el('mode-note').textContent = 'El audio se envía a OCI Speech al iniciar. Usa un texto ficticio para la prueba.';

@@ -3,7 +3,11 @@ import { constants } from 'node:fs';
 import { resolve } from 'node:path';
 
 export class ConfigError extends Error {}
-export interface InstanceConfig { compartmentId: string; region: 'sa-bogota-1' }
+export interface InstanceConfig { compartmentId: string; region: 'sa-bogota-1'; customizationId?: string }
+
+export function isCustomizationReference(value: unknown): value is string {
+  return typeof value === 'string' && /^ocid1\.[a-z][a-z0-9]*\.oc1\.[a-z0-9-]*\.[a-z0-9]{8,}$/.test(value);
+}
 
 // Deliberately does not merge process.env or discover an OCI config/profile.
 export function parseConfig(text: string): InstanceConfig {
@@ -12,19 +16,23 @@ export function parseConfig(text: string): InstanceConfig {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
     const match = /^([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(line);
-    if (!match || !['OCI_REGION', 'OCI_COMPARTMENT_ID'].includes(match[1]) || values.has(match[1])) {
-      throw new ConfigError('.env admite solo OCI_REGION y OCI_COMPARTMENT_ID, sin duplicados. Retira la configuración de API key de esta copia.');
+    if (!match || !['OCI_REGION', 'OCI_COMPARTMENT_ID', 'OCI_SPEECH_CUSTOMIZATION_ID'].includes(match[1]) || values.has(match[1])) {
+      throw new ConfigError('.env admite OCI_REGION, OCI_COMPARTMENT_ID y OCI_SPEECH_CUSTOMIZATION_ID opcional, sin duplicados.');
     }
     values.set(match[1], match[2]);
   }
-  if (values.size !== 2 || values.get('OCI_REGION') !== 'sa-bogota-1') {
-    throw new ConfigError('Completa los dos campos de .env.example; OCI_REGION debe ser sa-bogota-1.');
+  if (values.get('OCI_REGION') !== 'sa-bogota-1') {
+    throw new ConfigError('OCI_REGION debe ser sa-bogota-1.');
   }
-  const compartmentId = values.get('OCI_COMPARTMENT_ID')!;
-  if (!/^ocid1\.compartment\.oc1\.\.[a-z0-9]{8,}$/.test(compartmentId) || /REEMPLAZAR|[<>]/i.test(compartmentId)) {
+  const compartmentId = values.get('OCI_COMPARTMENT_ID');
+  if (!compartmentId || !/^ocid1\.compartment\.oc1\.\.[a-z0-9]{8,}$/.test(compartmentId)) {
     throw new ConfigError('OCI_COMPARTMENT_ID debe contener un OCID de compartimento válido, sin comillas ni placeholders.');
   }
-  return { region: 'sa-bogota-1', compartmentId };
+  const customizationId = values.get('OCI_SPEECH_CUSTOMIZATION_ID');
+  if (customizationId && !isCustomizationReference(customizationId)) {
+    throw new ConfigError('OCI_SPEECH_CUSTOMIZATION_ID debe contener un OCID sin comillas ni marcadores.');
+  }
+  return { region: 'sa-bogota-1', compartmentId, ...(customizationId ? { customizationId } : {}) };
 }
 
 export async function loadConfig(appRoot: string): Promise<InstanceConfig> {
