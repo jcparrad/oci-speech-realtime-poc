@@ -23,7 +23,15 @@
         </section>
         <aside>
           <section class="settings"><p class="eyebrow">CONFIGURACIÓN DE LA PRUEBA</p><h2>Ajustes del dictado.</h2><dl><div><dt>Región</dt><dd>Bogotá <span>sa-bogota-1</span></dd></div><div><dt>Modelo</dt><dd>Oracle ASR <span>Dominio general</span></dd></div><div><dt>Idioma</dt><dd>Español <span>España · es-ES</span></dd></div><div><dt>Puntuación</dt><dd class="enabled">Automática <span>Activada</span></dd></div></dl><div class="fine-settings"><span>Cierre por silencio <b>1.000 ms</b></span><span>Estabilidad parcial <b>Media</b></span><span>Duración máxima <b>5 minutos</b></span></div></section>
-          <section class="note"><span class="note-icon">i</span><div><h3>Una prueba, con tus datos de acceso.</h3><p id="mode-note">Cada participante configura su propia identidad OCI en su equipo.</p><p>El texto permanece en esta vista. No se guarda automáticamente.</p></div></section>
+          <section class="settings glossary" aria-labelledby="glossary-title">
+            <h2 id="glossary-title">Glosario</h2>
+            <label for="glossary-terms">Una palabra o frase por línea</label>
+            <textarea id="glossary-terms" rows="4" placeholder="SPOA&#10;hurto calificado&#10;Quibdó" disabled></textarea>
+            <button id="publish-glossary" type="button" disabled>Publicar glosario</button>
+            <p id="glossary-status" class="status" role="status">Consultando el glosario…</p>
+            <label class="glossary-toggle"><input id="use-glossary" type="checkbox" disabled>Usar glosario</label>
+          </section>
+          <section class="note"><span class="note-icon">i</span><div><h3>Una prueba, con tus datos de acceso.</h3><p id="mode-note">Cada participante configura su propia identidad OCI en su equipo.</p><p>El texto dictado permanece en esta vista. No se guarda automáticamente.</p></div></section>
         </aside>
       </div>
       <details class="event-panel"><summary>Eventos de transcripción <span id="event-count">0</span><small>Solo resultados · últimos 60</small></summary><p>El visor omite mensajes de autenticación. Los resultados contienen el texto dictado.</p><pre id="events">[]</pre></details>

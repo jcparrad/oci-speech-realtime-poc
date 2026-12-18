@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
+import type { GlossaryView } from '../src/shared/settings.ts';
 
 // Browser boundaries are replaced only in this test bundle. No microphone or OCI access.
 const result = await build({ entryPoints: ['src/client/app.ts'], bundle: true, platform: 'browser',
@@ -17,17 +18,22 @@ const result = await build({ entryPoints: ['src/client/app.ts'], bundle: true, p
         }` : `
         export class SpeechConnection {
           constructor(receive) { globalThis.io.receive = receive; }
-          async open() { globalThis.io.calls.push('websocket.open'); await globalThis.io.connected; }
+          async open(_token, customizationId) {
+            globalThis.io.calls.push('websocket.open');
+            globalThis.io.customizationId = customizationId;
+            await globalThis.io.connected;
+          }
           close() { globalThis.io.calls.push('websocket.close'); }
         }` }));
     },
   }] });
 
-async function fixture(mode: unknown = 'live', micError?: Error, tokenError = false) {
+const demoCustomization = 'ocid1.speechcustomization.oc1..synthetic';
+async function fixture(mode: unknown = 'live', micError?: Error, tokenError = false, glossary?: GlossaryView) {
   const elements = new Map<string, any>();
   const element = (id: string) => {
     if (!elements.has(id)) elements.set(id, {
-      textContent: '', disabled: false, hidden: false, dataset: {}, classList: { toggle() {} },
+      textContent: '', value: '', checked: false, disabled: false, hidden: false, dataset: {}, classList: { toggle() {} },
       listeners: new Map<string, () => unknown>(),
       addEventListener(name: string, fn: () => unknown) { this.listeners.set(name, fn); },
       async click() { if (!this.disabled) await this.listeners.get('click')?.(); },
@@ -35,14 +41,19 @@ async function fixture(mode: unknown = 'live', micError?: Error, tokenError = fa
     return elements.get(id);
   };
   let connect!: () => void;
-  const io = { calls: [] as string[], micError, receive: (_value: unknown) => {},
+  const io = { calls: [] as string[], micError, customizationId: undefined as string | undefined, receive: (_value: unknown) => {},
     connected: new Promise<void>(resolve => { connect = resolve; }) };
   runInNewContext(result.outputFiles[0].text, {
     io, Error, Date, AbortController, setTimeout, clearTimeout, setInterval() { return 0; },
     document: { getElementById: element }, window: { addEventListener() {} },
-    async fetch(path: string) {
+    async fetch(path: string, options?: { method: string; body: string }) {
       io.calls.push(path);
-      if (path === '/api/config') return { ok: true, async json() { return { mode }; } };
+      if (path === '/api/config') return { ok: true, async json() { return { mode, glossary }; } };
+      if (path === '/api/glossary') {
+        assert.equal(options?.method, 'POST');
+        assert.deepEqual(JSON.parse(options!.body), { terms: 'SPOA\nQuibdó' });
+        return { ok: true, async json() { return { status: 'active', customizationId: demoCustomization, terms: ['SPOA', 'Quibdó'] }; } };
+      }
       assert.equal(path, '/api/speech/session');
       return { ok: !tokenError, async json() { return tokenError ? { error: 'Autorización rechazada.' } :
         { token: 'synthetic-not-a-jwt', compartmentId: 'synthetic' }; } };
@@ -71,6 +82,26 @@ test('dictation waits for microphone, token and connection; only received result
   f.io.receive({ event: 'RESULT', transcriptions: [{ ...segment, isFinal: true }] });
   assert.equal(f.element('final').textContent, segment.transcription);
   assert.equal(f.element('partial').textContent, '');
+});
+
+test('editor publishes terms and uses the returned customization only when selected', async () => {
+  for (const enabled of [false, true]) {
+    const f = await fixture('live', undefined, false, { status: 'unconfigured', terms: [] });
+    const use = f.element('use-glossary');
+    assert.equal(use.disabled, true);
+    const editor = f.element('glossary-terms');
+    editor.value = 'SPOA\nQuibdó';
+    editor.listeners.get('input')();
+    await f.element('publish-glossary').click();
+    assert.equal(use.disabled, false);
+    assert.equal(use.checked, false);
+    use.checked = enabled;
+    const starting = f.element('start').click();
+    assert.equal(use.disabled, true);
+    f.connect();
+    await starting;
+    assert.equal(f.io.customizationId, enabled ? demoCustomization : undefined);
+  }
 });
 
 test('unsupported or missing server mode leaves dictation disabled without a fallback', async () => {

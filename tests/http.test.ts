@@ -4,9 +4,10 @@ import { request } from 'node:http';
 import { once } from 'node:events';
 import { makeServer } from '../src/server/http.ts';
 import { createIssuer } from '../src/server/auth.ts';
+import type { Glossary } from '../src/server/glossary.ts';
 
-async function fixture(issue: () => Promise<{ token: string; sessionId: string; compartmentId: string }>) {
-  const options = { port: 0, publicDir: '/synthetic/no-static-files', issue };
+async function fixture(issue: () => Promise<{ token: string; sessionId: string; compartmentId: string }>, glossary?: Glossary) {
+  const options = { port: 0, publicDir: '/synthetic/no-static-files', issue, glossary };
   const server = makeServer(options);
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   options.port = (server.address() as { port: number }).port;
@@ -39,6 +40,29 @@ test('local origin, host, method and body checks prevent issuing tokens', async 
     const success = await f.call('/api/speech/session');
     assert.equal(success.status, 200); assert.equal(success.cache, 'no-store'); assert.equal(calls, 1);
     assert.equal((await f.call('/api/speech/session')).status, 429);
+  } finally { await f.close(); }
+});
+
+test('glossary publishing uses the local POST guards and no speech token', async () => {
+  let calls = 0;
+  const f = await fixture(async () => { throw new Error('Must not issue a token'); }, {
+    view: () => ({ status: 'unconfigured', terms: [] }),
+    async refresh() { return { status: 'publishing', terms: ['SPOA'] }; },
+    async publish(terms) {
+      calls++;
+      assert.equal(terms, 'SPOA');
+      return { status: 'publishing', terms: ['SPOA'] };
+    },
+  });
+  try {
+    assert.equal(JSON.parse((await f.call('/api/config', {}, '', 'GET')).text).glossary.status, 'unconfigured');
+    assert.equal((await f.call('/api/glossary', { origin: 'https://external.invalid' }, '{"terms":"SPOA"}')).status, 403);
+    assert.equal((await f.call('/api/glossary', {}, '{')).status, 400);
+    assert.equal((await f.call('/api/glossary', {}, 'x'.repeat(32769))).status, 413);
+    assert.equal(calls, 0);
+    assert.equal(JSON.parse((await f.call('/api/glossary', {}, '{"terms":"SPOA"}')).text).status, 'publishing');
+    assert.equal(calls, 1);
+    assert.equal(JSON.parse((await f.call('/api/glossary', {}, '', 'GET')).text).status, 'publishing');
   } finally { await f.close(); }
 });
 test('configuration does not issue tokens and arbitrary private paths are not served', async () => {

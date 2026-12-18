@@ -60,3 +60,24 @@ test('cancelled connection rejects pending setup and removes callbacks', async (
     assert.equal(SyntheticSocket.last.onopen, null);
   } finally { globalThis.WebSocket = original; }
 });
+
+test('customization is strict when selected and a rejected load is visible before audio starts', async () => {
+  const id = 'ocid1.speechcustomization.oc1..synthetic';
+  const base = new URL(websocketUrl());
+  assert.equal(base.searchParams.has('customizations'), false);
+  assert.equal(base.searchParams.has('shouldIgnoreInvalidCustomizations'), false);
+  const original = globalThis.WebSocket;
+  globalThis.WebSocket = SyntheticSocket as unknown as typeof WebSocket;
+  try {
+    const connection = new SpeechConnection(() => {}, () => { throw new Error('Unexpected callback'); });
+    const opened = connection.open({ token: 'synthetic', sessionId: 'synthetic', compartmentId: 'synthetic' }, id);
+    const socket = SyntheticSocket.last;
+    const url = new URL(socket.url);
+    assert.deepEqual(JSON.parse(url.searchParams.get('customizations')!), [{ customizationId: id }]);
+    assert.equal(url.searchParams.get('shouldIgnoreInvalidCustomizations'), 'false');
+    socket.onmessage!({ data: '{"event":"ERROR","code":400}' });
+    await assert.rejects(opened, /rechazó la sesión con glosario/);
+    assert.equal(socket.frames.length, 0);
+    connection.close();
+  } finally { globalThis.WebSocket = original; }
+});

@@ -7,11 +7,11 @@ import type { SessionToken } from '../shared/settings.ts';
 export class InstanceIdentityError extends Error {}
 type Provider = AuthenticationDetailsProvider & { getRegion(): Region };
 type SpeechClient = Pick<AIServiceSpeechClient, 'createRealtimeSessionToken'>;
-interface Dependencies {
+interface Dependencies<Client extends SpeechClient> {
   buildProvider: () => Promise<Provider>;
-  makeClient: (provider: Provider) => SpeechClient;
+  makeClient: (provider: Provider) => Client;
 }
-const instanceOnly: Dependencies = {
+const instanceOnly: Dependencies<AIServiceSpeechClient> = {
   buildProvider: () => new InstancePrincipalsAuthenticationDetailsProviderBuilder().build(),
   makeClient(provider) {
     const client = new AIServiceSpeechClient({ authenticationDetailsProvider: provider });
@@ -20,10 +20,13 @@ const instanceOnly: Dependencies = {
   },
 };
 
-// Dependencies are replaced only by unit tests; there is no simulated app mode.
-export function createIssuer(config: InstanceConfig, dependencies: Dependencies = instanceOnly): () => Promise<SessionToken> {
-  let pending: Promise<SpeechClient> | undefined;
-  const client = () => {
+export function speechClientFactory(config: InstanceConfig): () => Promise<AIServiceSpeechClient> {
+  return lazyClient(config, instanceOnly);
+}
+
+function lazyClient<Client extends SpeechClient>(config: InstanceConfig, dependencies: Dependencies<Client>) {
+  let pending: Promise<Client> | undefined;
+  return () => {
     if (!pending) {
       pending = (async () => {
         try {
@@ -40,6 +43,14 @@ export function createIssuer(config: InstanceConfig, dependencies: Dependencies 
     }
     return pending;
   };
+}
+
+// Dependencies are replaced only by unit tests; there is no simulated app mode.
+export function createIssuer(config: InstanceConfig, dependencies?: Dependencies<SpeechClient>) {
+  return sessionIssuer(config, dependencies ? lazyClient(config, dependencies) : speechClientFactory(config));
+}
+
+export function sessionIssuer(config: InstanceConfig, client: () => Promise<SpeechClient>): () => Promise<SessionToken> {
   return async () => {
     const response = await (await client()).createRealtimeSessionToken({
       createRealtimeSessionTokenDetails: { compartmentId: config.compartmentId },
