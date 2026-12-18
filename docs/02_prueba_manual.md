@@ -70,9 +70,7 @@ Los [resultados de validación local](04_fuentes_y_validacion.md) identifican la
 
 ## Comparar con un glosario
 
-En la demo conectada a Compute, escribe una palabra o frase por línea en **Glosario**. Usa `SPOA`, `hurto calificado` y `Quibdó` como lista de prueba. Pulsa **Publicar glosario** y espera que la interfaz confirme su disponibilidad. La aplicación publica el vocabulario mediante Instance Principal y habilita **Usar glosario** cuando OCI devuelve la revisión activa.
-
-**La publicación puede tardar.** Si aparece **OCI está preparando el glosario**, la solicitud está en curso. La demo consulta el estado automáticamente y deshabilita **Publicar glosario** mientras espera. Deja abierta la página hasta que muestre **Glosario disponible** o un mensaje de error. Si ya había un glosario activo, puedes seguir usándolo mientras OCI prepara la nueva versión.
+En la demo conectada a Compute, [publica un glosario](12_glosario_transcripcion.md#publicar-y-usar-un-glosario) con `SPOA`, `hurto calificado` y `Quibdó`. Espera a que aparezca **Glosario disponible** y compara dos sesiones.
 
 1. Deja **Usar glosario** apagado e inicia el dictado. Di «Radiqué en el SPOA una denuncia por hurto calificado en Quibdó». Detén el dictado y copia el texto final.
 2. Pulsa **Limpiar**, activa **Usar glosario** y abre otra sesión. Repite la misma frase con el mismo micrófono y en las mismas condiciones.
