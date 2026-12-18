@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AIServiceSpeechClient, models } from 'oci-aispeech';
+import { models, type AIServiceSpeechClient } from 'oci-aispeech';
 import { parseConfig } from '../src/server/config.ts';
 import { glossaryTerms, openGlossary } from '../src/server/glossary.ts';
 
@@ -37,9 +37,13 @@ test('publishes an entity list, resumes polling after restart and keeps an activ
     async createCustomization(request) {
       assert.equal(request.createCustomizationDetails.modelDetails.languageCode, 'es-ES');
       assert.equal(request.createCustomizationDetails.compartmentId, config.compartmentId);
-      const dataset = request.createCustomizationDetails.trainingDataset as models.EntityListDataset;
+      const serialized = JSON.parse(JSON.stringify(models.CreateCustomizationDetails.getJsonObj(request.createCustomizationDetails)));
+      const dataset = serialized.trainingDataset as models.EntityListDataset;
       assert.equal(dataset.datasetType, 'ENTITY_LIST');
       assert.equal(dataset.entityList?.length, 1);
+      assert.equal(dataset.entityList?.[0].entityType, 'terminofiscalia');
+      assert.ok(dataset.referenceExamples?.length);
+      assert.ok(dataset.referenceExamples?.every(example => example.includes('<TERMINOFISCALIA>')));
       assert.deepEqual(dataset.entityList?.[0].entities?.map(item => item.entityValue),
         creatingId === firstId ? ['SPOA', 'Quibdó'] : ['hurto calificado']);
       return response(creatingId, 'CREATING' as models.Customization.LifecycleState);
@@ -70,6 +74,23 @@ test('publishes an entity list, resumes polling after restart and keeps an activ
   const result = await glossary.refresh();
   assert.equal(result.status, 'failed');
   assert.equal(result.customizationId, firstId);
+});
+
+test('publication rejection retains the OCI request reference and omits the upstream message and submitted data', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'speech-glossary-diagnostic-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const glossary = await openGlossary(config, join(dir, 'state.json'), async () => ({
+    async createCustomization() {
+      throw Object.assign(new Error('Invalid entityType containing synthetic-private-data'), {
+        statusCode: 400, serviceCode: 'InvalidParameter', opcRequestId: 'synthetic-request/reference',
+      });
+    },
+    async getCustomization() { throw new Error('Must not poll a rejected publication'); },
+  }));
+  const result = await glossary.publish('SPOA');
+  assert.equal(result.status, 'failed');
+  assert.match(result.message ?? '', /tipo de entidad.*HTTP 400 \(InvalidParameter\).*synthetic-request\/reference/);
+  assert.doesNotMatch(result.message ?? '', /synthetic-private-data|SPOA/);
 });
 
 test('a lost create response can be retried after restart with the same token and no parallel publication', async t => {

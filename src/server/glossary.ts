@@ -74,6 +74,29 @@ function statusCode(error: unknown) {
   return error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 0;
 }
 
+function cloudDiagnostic(error: unknown) {
+  if (!error || typeof error !== 'object') return '';
+  // OCI messages can include parts of the submitted list. Return only recognized fields and request metadata.
+  const details = 'message' in error && typeof error.message === 'string' ? error.message : '';
+  const fields = [
+    [/reference.?examples?/i, 'los ejemplos de contexto'],
+    [/entity.?type/i, 'el tipo de entidad'],
+    [/entity.?value|entity.?list|training.?dataset/i, 'la lista de términos'],
+    [/language.?code|model.?details|model.?domain|\bdomain\b/i, 'el idioma o el dominio del modelo'],
+  ] as const;
+  const field = fields.find(([pattern]) => pattern.test(details))?.[1];
+  const code = 'serviceCode' in error && typeof error.serviceCode === 'string' && /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(error.serviceCode)
+    ? error.serviceCode : '';
+  const http = statusCode(error);
+  const requestId = 'opcRequestId' in error && typeof error.opcRequestId === 'string' &&
+    /^[A-Za-z0-9/_:-]{8,200}$/.test(error.opcRequestId) ? error.opcRequestId : '';
+  return [
+    field ? `OCI menciona ${field}.` : '',
+    http >= 400 && http <= 599 ? `HTTP ${http}${code ? ` (${code})` : ''}.` : '',
+    requestId ? `Referencia OCI ${requestId}.` : '',
+  ].filter(Boolean).map(item => ` ${item}`).join('');
+}
+
 function cloudFailure(error: unknown, checking: boolean) {
   if (error instanceof InstanceIdentityError) return 'No está disponible la identidad de instancia para el glosario.';
   if ([401, 403, 404].includes(statusCode(error))) {
@@ -112,7 +135,7 @@ export async function openGlossary(config: InstanceConfig, path: string, client:
     };
   }
 
-  async function apply(resource: models.Customization, pending: Publication) {
+  async function apply(resource: models.Customization, pending: Publication, opcRequestId: string) {
     if (!resource || !isCustomizationReference(resource.id) || resource.compartmentId !== config.compartmentId ||
         (pending.id && resource.id !== pending.id)) {
       return save({ ...state, failure: 'OCI devolvió una referencia de glosario inesperada.' });
@@ -123,7 +146,8 @@ export async function openGlossary(config: InstanceConfig, path: string, client:
       case 'FAILED':
       case 'DELETING':
       case 'DELETED':
-        return save({ ...state, pending: undefined, failure: 'La personalización no quedó disponible en OCI.' });
+        return save({ ...state, pending: undefined,
+          failure: 'La personalización no quedó disponible en OCI.' + cloudDiagnostic({ message: resource.lifecycleDetails, opcRequestId }) });
       default:
         return save({ ...state, pending: { ...pending, id: resource.id }, failure: undefined });
     }
@@ -139,11 +163,11 @@ export async function openGlossary(config: InstanceConfig, path: string, client:
       try {
         response = await (await client()).getCustomization({ customizationId: pending.id, retryConfiguration: NoRetryConfigurationDetails });
       } catch (error) {
-        checkMessage = cloudFailure(error, true);
+        checkMessage = cloudFailure(error, true) + cloudDiagnostic(error);
         return view();
       }
       checkMessage = undefined;
-      await apply(response.customization, pending);
+      await apply(response.customization, pending, response.opcRequestId);
       return view();
     } finally { busy = false; }
   }
@@ -176,18 +200,23 @@ export async function openGlossary(config: InstanceConfig, path: string, client:
             modelDetails: { domain: models.CustomizationModelDetails.Domain.Generic, languageCode: settings.languageCode },
             trainingDataset: {
               datasetType: 'ENTITY_LIST',
-              entityList: [{ entityType: 'termino_fiscalia', entities: terms.map(entityValue => ({ entityValue })) }],
+              referenceExamples: [
+                'En el relato se mencionó <TERMINOFISCALIA>.',
+                'La persona se refirió a <TERMINOFISCALIA>.',
+              ],
+              entityList: [{ entityType: 'terminofiscalia', entities: terms.map(entityValue => ({ entityValue })) }],
             },
           },
         });
       } catch (error) {
         const status = statusCode(error);
         const rejected = error instanceof InstanceIdentityError || [400, 401, 403, 404, 422].includes(status);
-        const failure = [400, 422].includes(status) ? 'OCI rechazó la lista o los parámetros del glosario.' : cloudFailure(error, false);
+        const failure = ([400, 422].includes(status) ? 'OCI rechazó la lista o los parámetros del glosario.' :
+          cloudFailure(error, false)) + cloudDiagnostic(error);
         await save({ ...state, pending: rejected ? undefined : pending, failure });
         return { ...view(), status: state.pending ? 'retry' : 'failed' };
       }
-      await apply(response.customization, pending);
+      await apply(response.customization, pending, response.opcRequestId);
       return { ...view(), status: state.pending && !state.pending.id ? 'retry' : view().status };
     } finally { busy = false; }
   }
