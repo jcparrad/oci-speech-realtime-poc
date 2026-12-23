@@ -28,6 +28,7 @@
   "src/server/http.ts",
   "src/server/main.ts",
   "src/server/summary.ts",
+  "src/server/summary-diagnostics.ts",
   "src/shared/drain.ts",
   "src/shared/settings.ts",
   "src/shared/summary.ts",

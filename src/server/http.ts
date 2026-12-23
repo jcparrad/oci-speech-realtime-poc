@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -7,6 +8,16 @@ import { GlossaryRequestError, type Glossary } from './glossary.ts';
 
 import { SummaryRequestError, type SummaryService } from './summary.ts';
 import { summaryLimits } from '../shared/summary.ts';
+import { summaryErrorMessage, summaryErrorMetadata } from './summary-diagnostics.ts';
+
+type SummaryFailureLog = ReturnType<typeof summaryErrorMetadata> & {
+  event: 'summary_failed';
+  reference: string;
+  region: string;
+  modelId: string | undefined;
+  elapsedMs: number;
+  responseStatus: number;
+};
 
 interface Options {
   port: number; publicDir: string; issue: () => Promise<SessionToken>;
@@ -14,6 +25,7 @@ interface Options {
   glossary?: Glossary;
   summary?: SummaryService;
   summaryTimeoutMs?: number;
+  summaryLogger?: (entry: SummaryFailureLog) => void;
 }
 
 async function readBody(req: IncomingMessage, limit: number) {
@@ -28,6 +40,7 @@ async function readBody(req: IncomingMessage, limit: number) {
 export function makeServer(options: Options) {
   let busy = false, lastIssue = -Infinity;
   let generating = false;
+  const logSummary = options.summaryLogger ?? (entry => console.warn(JSON.stringify(entry)));
   const now = options.now ?? Date.now;
   const assets: Record<string, [string, string]> = {
     '/': ['index.html', 'text/html; charset=utf-8'],
@@ -95,6 +108,7 @@ export function makeServer(options: Options) {
       }
       if (generating) { json(res, 429, { error: 'Hay un resumen en curso. Intenta de nuevo en unos segundos.' }); return; }
       generating = true;
+      const started = performance.now();
       const controller = new AbortController();
       const cancel = () => controller.abort();
       const timer = setTimeout(cancel, options.summaryTimeoutMs ?? summaryLimits.timeoutMs);
@@ -109,12 +123,22 @@ export function makeServer(options: Options) {
         if (!res.destroyed) json(res, 200, { modelId: payload.modelId, summary });
       } catch (error) {
         if (res.destroyed) return;
-        if (error instanceof SummaryRequestError) { json(res, error.status, { error: error.message }); return; }
-        if (error instanceof InstanceIdentityError) { json(res, 503, { error: error.message }); return; }
-        const code = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 0;
-        if (code === 429) json(res, 429, { error: 'OCI alcanzó la cuota o el límite temporal. Reintenta más tarde.' });
-        else if (code === 401 || code === 403) json(res, 502, { error: 'OCI rechazó el acceso al modelo. Revisa la política IAM y el compartimento.' });
-        else json(res, 502, { error: 'No se pudo generar el resumen. Revisa la disponibilidad del modelo o intenta de nuevo.' });
+        if (error instanceof SummaryRequestError && error.status === 400) {
+          json(res, error.status, { error: error.message }); return;
+        }
+        const metadata = summaryErrorMetadata(error);
+        const localError = error instanceof SummaryRequestError || error instanceof InstanceIdentityError;
+        const responseStatus = error instanceof SummaryRequestError ? error.status
+          : error instanceof InstanceIdentityError ? 503 : metadata.httpStatus === 429 ? 429 : 502;
+        const message = localError ? error.message : summaryErrorMessage(metadata);
+        const reference = randomUUID();
+        const requestedModel = payload.modelId;
+        const modelId = options.summary.catalog.families.flatMap(family => family.models)
+          .find(model => model.id === requestedModel && !model.unavailable)?.id;
+        logSummary({ event: 'summary_failed', reference, region: options.summary.region, modelId,
+          elapsedMs: Math.round(performance.now() - started), responseStatus, ...metadata });
+        const details = metadata.httpStatus ? ` HTTP OCI ${metadata.httpStatus}${metadata.ociCode ? ` (${metadata.ociCode})` : ''}.` : '';
+        json(res, responseStatus, { error: message + details, reference });
       } finally {
         clearTimeout(timer);
         res.off('close', cancel);

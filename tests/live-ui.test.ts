@@ -152,6 +152,9 @@ const summaryCatalog: SummaryCatalog = { suggestedModel: 'xai.grok-4.7', familie
   { id: 'cohere', label: 'Cohere Command', processor: 'OCI', models: [
     { id: 'cohere.command', label: 'Command A' },
   ] },
+  { id: 'llama', label: 'Meta Llama', processor: 'OCI', models: [
+    { id: 'meta.test', label: 'Llama', unavailable: 'Requiere endpoint dedicado.' },
+  ] },
 ] };
 const resultSegment = (transcription: string, isFinal = true) => ({
   event: 'RESULT', transcriptions: [{ transcription, isFinal, startTimeInMs: 0, endTimeInMs: 1000 }],
@@ -161,6 +164,8 @@ test('summary filters models by family and sends consolidated text only after ex
   const f = await fixture('live', undefined, false, undefined, summaryCatalog);
   const family = f.element('summary-family'), model = f.element('summary-model'), button = f.element('generate-summary');
   assert.equal(family.value, 'grok');
+  assert.deepEqual(Array.from(family.options, (option: { value: string }) => option.value), ['grok', 'cohere']);
+  assert.deepEqual(Array.from(model.options, (option: { value: string }) => option.value), ['xai.grok-4.7']);
   assert.equal(model.value, 'xai.grok-4.7');
   assert.match(f.element('summary-notice').textContent, /xAI/);
   assert.equal(button.disabled, true);

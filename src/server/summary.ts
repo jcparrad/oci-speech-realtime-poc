@@ -2,6 +2,7 @@ import { NoRetryConfigurationDetails, type AuthenticationDetailsProvider } from 
 import { GenerativeAiInferenceClient, type models } from 'oci-generativeaiinference';
 import type { SummaryCatalog } from '../shared/summary.ts';
 import type { InstanceConfig, SummaryConfig } from './config.ts';
+import { summaryHttpClient } from './summary-diagnostics.ts';
 
 const catalog = [
   { id: 'grok', label: 'xAI Grok', processor: 'xAI', format: 'GENERIC', models: [
@@ -58,6 +59,7 @@ export class SummaryRequestError extends Error {
 type Chat = (details: models.ChatDetails, signal: AbortSignal) => Promise<models.ChatResult['chatResponse']>;
 
 export interface SummaryService {
+  region: SummaryConfig['region'];
   catalog: SummaryCatalog;
   generate: (modelId: string, text: string, signal: AbortSignal) => Promise<string>;
 }
@@ -73,6 +75,7 @@ export function makeSummary(config: SummaryConfig, compartmentId: string, chat: 
     }),
   }));
   return {
+    region: config.region,
     catalog: { families, suggestedModel: 'xai.grok-4.7' },
     async generate(modelId, text, signal) {
       const model = available.get(modelId);
@@ -110,16 +113,23 @@ export function makeSummary(config: SummaryConfig, compartmentId: string, chat: 
   };
 }
 
+class SummaryInferenceClient extends GenerativeAiInferenceClient {
+  constructor(authenticationDetailsProvider: AuthenticationDetailsProvider, signal: AbortSignal) {
+    super({ authenticationDetailsProvider }, {
+      retryConfiguration: NoRetryConfigurationDetails,
+      httpOptions: { signal },
+    });
+    this._httpClient = summaryHttpClient(this._httpClient);
+  }
+}
+
 export function ociSummary(config: InstanceConfig, provider: () => Promise<AuthenticationDetailsProvider>) {
   const summary = config.summary;
   if (!summary) return;
   return makeSummary(summary, summary.compartmentId ?? config.compartmentId, async (chatDetails, signal) => {
     const authenticationDetailsProvider = await provider();
     signal.throwIfAborted();
-    const client = new GenerativeAiInferenceClient({ authenticationDetailsProvider }, {
-      retryConfiguration: NoRetryConfigurationDetails,
-      httpOptions: { signal },
-    });
+    const client = new SummaryInferenceClient(authenticationDetailsProvider, signal);
     client.endpoint = `https://inference.generativeai.${summary.region}.oci.oraclecloud.com`;
     const response = await client.chat({ chatDetails });
     if (!response || !('chatResult' in response)) {

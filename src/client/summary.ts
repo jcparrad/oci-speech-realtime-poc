@@ -28,7 +28,7 @@ export function summaryPanel(source: () => Source) {
     familySelect.disabled = !catalog || Boolean(request);
     modelSelect.disabled = !family() || Boolean(request);
     const usable = state === 'ready' || state === 'partial';
-    button.disabled = !selected || Boolean(selected.unavailable || request) || !text ||
+    button.disabled = !selected || Boolean(request) || !text ||
       text.length > summaryLimits.textLength || !usable;
     button.textContent = request ? 'Generando…' : 'Generar resumen';
     const sourceHint = state === 'interrupted' ? 'El audio se interrumpió. Usa «Limpiar» antes de repetir el dictado.'
@@ -37,8 +37,7 @@ export function summaryPanel(source: () => Source) {
       : state === 'partial' ? (text ? 'El resumen usará solo el texto confirmado. El fragmento en gris quedará fuera.'
         : 'Solo quedó texto provisional. Usa «Limpiar» y repite el dictado para generar un resumen.')
       : '';
-    const hint = catalog ? [selected?.unavailable, sourceHint].filter(Boolean).join(' ')
-      : 'Resumen no habilitado en esta instalación.';
+    const hint = catalog ? sourceHint : 'Resumen no habilitado en esta instalación.';
     if (availability.textContent !== hint) availability.textContent = hint;
   }
 
@@ -46,8 +45,7 @@ export function summaryPanel(source: () => Source) {
     const current = family();
     const models = current?.models ?? [];
     modelSelect.replaceChildren(...models.map(item => new Option(item.label, item.id)));
-    const selected = models.find(item => item.id === suggested && !item.unavailable)
-      ?? models.find(item => !item.unavailable) ?? models[0];
+    const selected = models.find(item => item.id === suggested) ?? models[0];
     if (selected) modelSelect.value = selected.id;
     notice.textContent = current ? (current.processor === 'OCI'
       ? 'Al generar, el texto final se envía a OCI Generative AI. Usa un relato ficticio.'
@@ -56,11 +54,12 @@ export function summaryPanel(source: () => Source) {
   }
 
   function configure(value?: SummaryCatalog) {
-    catalog = value;
-    const families = value?.families ?? [];
+    const families = (value?.families ?? []).map(item => ({
+      ...item, models: item.models.filter(model => !model.unavailable),
+    })).filter(item => item.models.length > 0);
+    catalog = value && families.length ? { families, suggestedModel: value.suggestedModel } : undefined;
     familySelect.replaceChildren(...families.map(item => new Option(item.label, item.id)));
-    const preferred = families.find(item => item.models.some(model => model.id === value?.suggestedModel && !model.unavailable))
-      ?? families.find(item => item.models.some(model => !model.unavailable)) ?? families[0];
+    const preferred = families.find(item => item.models.some(model => model.id === value?.suggestedModel)) ?? families[0];
     if (preferred) familySelect.value = preferred.id;
     renderModels(value?.suggestedModel);
   }
@@ -93,7 +92,11 @@ export function summaryPanel(source: () => Source) {
         body: JSON.stringify({ modelId: selected.id, text }), signal: active.signal,
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'No se pudo generar el resumen.');
+      if (!response.ok) {
+        const reason = typeof payload.error === 'string' ? payload.error : 'No se pudo generar el resumen.';
+        const reference = typeof payload.reference === 'string' ? ` Referencia ${payload.reference}.` : '';
+        throw new Error(reason + reference);
+      }
       if (payload.modelId !== selected.id || typeof payload.summary !== 'string' || !payload.summary.trim()) {
         throw new Error('La respuesta del resumen está incompleta.');
       }

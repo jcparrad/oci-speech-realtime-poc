@@ -4,11 +4,12 @@ import { request } from 'node:http';
 import { once } from 'node:events';
 import { makeServer } from '../src/server/http.ts';
 import { createIssuer } from '../src/server/auth.ts';
+import { summaryHttpClient } from '../src/server/summary-diagnostics.ts';
 import { makeSummary, type SummaryService } from '../src/server/summary.ts';
 import type { Glossary } from '../src/server/glossary.ts';
 
-async function fixture(issue: () => Promise<{ token: string; sessionId: string; compartmentId: string }>, glossary?: Glossary, summary?: SummaryService, summaryTimeoutMs?: number) {
-  const options = { port: 0, publicDir: '/synthetic/no-static-files', issue, glossary, summary, summaryTimeoutMs };
+async function fixture(issue: () => Promise<{ token: string; sessionId: string; compartmentId: string }>, glossary?: Glossary, summary?: SummaryService, summaryTimeoutMs?: number, summaryLogger: Parameters<typeof makeServer>[0]['summaryLogger'] = () => {}) {
+  const options = { port: 0, publicDir: '/synthetic/no-static-files', issue, glossary, summary, summaryTimeoutMs, summaryLogger };
   const server = makeServer(options);
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   options.port = (server.address() as { port: number }).port;
@@ -211,4 +212,62 @@ test('all published selectable models map to an actual chat request', async () =
   }
   assert.equal(available.length, 15);
   assert.deepEqual(requested, available.map(model => model.id));
+});
+
+test('Ashburn enables the eight chat models available on demand with this integration', () => {
+  const summary = makeSummary({ region: 'us-ashburn-1' }, 'synthetic', async () => { throw new Error('Do not call'); });
+  const enabled = summary.catalog.families
+    .map(family => [family.id, family.models.filter(model => !model.unavailable).map(model => model.id)] as const)
+    .filter(([, models]) => models.length);
+  assert.deepEqual(enabled, [
+    ['grok', ['xai.grok-4.7', 'xai.grok-4.6', 'xai.grok-4.3',
+      'xai.grok-4.20-0309-reasoning', 'xai.grok-4.20-0309-non-reasoning']],
+    ['gemini', ['google.gemini-2.5-pro', 'google.gemini-2.5-flash', 'google.gemini-2.5-flash-lite']],
+  ]);
+});
+
+test('summary explains OCI status 404 and correlates a safe log without the submitted text', async () => {
+  const opcRequestId = 'd84a17368b87386558fdbcd90f2fa890';
+  const service = makeSummary({ region: 'us-ashburn-1' }, 'synthetic', async () => {
+    throw { statusCode: 404, serviceCode: 'NotAuthorizedOrNotFound', opcRequestId,
+      message: 'payload-synthetic-private', headers: { authorization: 'synthetic-value' } };
+  });
+  const entries: Record<string, unknown>[] = [];
+  const f = await fixture(async () => token, undefined, service, undefined, entry => entries.push(entry));
+  try {
+    const response = await f.call('/api/summary', {}, summaryBody);
+    assert.equal(response.status, 502);
+    const { error, reference } = JSON.parse(response.text);
+    assert.match(error, /HTTP OCI 404 \(NotAuthorizedOrNotFound\)/);
+    assert.match(error, /compartimento/);
+    assert.match(reference, /^[a-f0-9-]{36}$/);
+    const entry = entries[0];
+    assert.equal(entry.event, 'summary_failed');
+    assert.equal(entry.reference, reference);
+    assert.equal(entry.region, 'us-ashburn-1');
+    assert.equal(entry.modelId, 'xai.grok-4.7');
+    assert.equal(entry.httpStatus, 404);
+    assert.equal(entry.opcRequestId, opcRequestId);
+    assert.doesNotMatch(JSON.stringify(entry) + response.text, /bicicleta|payload-synthetic-private|synthetic-value|authorization/);
+    assert.equal(entries.length, 1);
+  } finally { await f.close(); }
+});
+
+test('inference transport strips response content before OCI SDK can log it', async () => {
+  const originalResponse = new Response(JSON.stringify({ code: 'InvalidParameter',
+    message: 'private-declaration-and-raw-prompt' }), {
+    status: 400,
+    headers: { 'opc-request-id': 'not/a/real/identifier!', 'authorization': 'synthetic-value' },
+  });
+  const client = summaryHttpClient({ async send() { return originalResponse; } });
+  const response = await client.send({} as Parameters<typeof client.send>[0]);
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get('opc-request-id'), null);
+  assert.equal(response.headers.get('authorization'), null);
+  const body = await response.text();
+  assert.equal(JSON.parse(body).code, 'InvalidParameter');
+  assert.doesNotMatch(body, /private-declaration|raw-prompt/);
+  const success = new Response('synthetic-success');
+  const passthrough = summaryHttpClient({ async send() { return success; } });
+  assert.equal(await passthrough.send({} as Parameters<typeof client.send>[0]), success);
 });
