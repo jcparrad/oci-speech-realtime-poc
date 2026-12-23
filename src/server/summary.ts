@@ -4,13 +4,15 @@ import type { SummaryCatalog } from '../shared/summary.ts';
 import type { InstanceConfig, SummaryConfig } from './config.ts';
 import { summaryHttpClient } from './summary-diagnostics.ts';
 
+const suggestedModel = 'xai.grok-4.20-0309-non-reasoning';
+
 const catalog = [
   { id: 'grok', label: 'xAI Grok', processor: 'xAI', format: 'GENERIC', models: [
+    [suggestedModel, 'Grok 4.20 sin razonamiento'],
     ['xai.grok-4.7', 'Grok 4.7'],
     ['xai.grok-4.6', 'Grok 4.6'],
     ['xai.grok-4.3', 'Grok 4.3'],
     ['xai.grok-4.20-0309-reasoning', 'Grok 4.20 con razonamiento'],
-    ['xai.grok-4.20-0309-non-reasoning', 'Grok 4.20 sin razonamiento'],
     ['xai.grok-4.20-multi-agent-0309', 'Grok 4.20 Multi-Agent', 'responses'],
   ] },
   { id: 'gemini', label: 'Google Gemini', processor: 'Google', format: 'GENERIC', models: [
@@ -76,7 +78,7 @@ export function makeSummary(config: SummaryConfig, compartmentId: string, chat: 
   }));
   return {
     region: config.region,
-    catalog: { families, suggestedModel: 'xai.grok-4.7' },
+    catalog: { families, suggestedModel },
     async generate(modelId, text, signal) {
       const model = available.get(modelId);
       if (!model) throw new SummaryRequestError(400, 'El modelo seleccionado no está habilitado.');

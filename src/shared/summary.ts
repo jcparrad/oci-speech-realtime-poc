@@ -16,4 +16,4 @@ export interface SummaryCatalog {
   suggestedModel: string;
 }
 
-export const summaryLimits = { textLength: 16000, bodyBytes: 100 * 1024, timeoutMs: 45000 };
+export const summaryLimits = { textLength: 16000, bodyBytes: 100 * 1024, timeoutMs: 90_000 };

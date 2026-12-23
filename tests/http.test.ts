@@ -124,7 +124,7 @@ test('summary advertises models without calling OCI and rejects invalid requests
   const f = await fixture(async () => { throw new Error('Must not issue a Speech token'); }, undefined, summary);
   try {
     const config = JSON.parse((await f.call('/api/config', {}, '', 'GET')).text).summary;
-    assert.equal(config.suggestedModel, 'xai.grok-4.7');
+    assert.equal(config.suggestedModel, 'xai.grok-4.20-0309-non-reasoning');
     assert.equal(config.families.length, 5);
     assert.match(config.families[0].models.at(-1).unavailable, /Responses API/);
     assert.equal((await f.call('/api/summary', { origin: 'https://external.invalid' }, summaryBody)).status, 403);
@@ -220,8 +220,8 @@ test('Ashburn enables the eight chat models available on demand with this integr
     .map(family => [family.id, family.models.filter(model => !model.unavailable).map(model => model.id)] as const)
     .filter(([, models]) => models.length);
   assert.deepEqual(enabled, [
-    ['grok', ['xai.grok-4.7', 'xai.grok-4.6', 'xai.grok-4.3',
-      'xai.grok-4.20-0309-reasoning', 'xai.grok-4.20-0309-non-reasoning']],
+    ['grok', ['xai.grok-4.20-0309-non-reasoning', 'xai.grok-4.7', 'xai.grok-4.6', 'xai.grok-4.3',
+      'xai.grok-4.20-0309-reasoning']],
     ['gemini', ['google.gemini-2.5-pro', 'google.gemini-2.5-flash', 'google.gemini-2.5-flash-lite']],
   ]);
 });

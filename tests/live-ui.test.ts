@@ -144,8 +144,10 @@ test('authorization errors release the microphone without opening a connection o
   assert.equal(f.io.calls.includes('microphone.dispose'), true);
 });
 
-const summaryCatalog: SummaryCatalog = { suggestedModel: 'xai.grok-4.7', families: [
+const defaultSummaryModel = 'xai.grok-4.20-0309-non-reasoning';
+const summaryCatalog: SummaryCatalog = { suggestedModel: defaultSummaryModel, families: [
   { id: 'grok', label: 'xAI Grok', processor: 'xAI', models: [
+    { id: defaultSummaryModel, label: 'Grok 4.20 sin razonamiento' },
     { id: 'xai.grok-4.7', label: 'Grok 4.7' },
     { id: 'xai.multi', label: 'Multi-Agent', unavailable: 'Ruta pendiente.' },
   ] },
@@ -165,8 +167,8 @@ test('summary filters models by family and sends consolidated text only after ex
   const family = f.element('summary-family'), model = f.element('summary-model'), button = f.element('generate-summary');
   assert.equal(family.value, 'grok');
   assert.deepEqual(Array.from(family.options, (option: { value: string }) => option.value), ['grok', 'cohere']);
-  assert.deepEqual(Array.from(model.options, (option: { value: string }) => option.value), ['xai.grok-4.7']);
-  assert.equal(model.value, 'xai.grok-4.7');
+  assert.deepEqual(Array.from(model.options, (option: { value: string }) => option.value), [defaultSummaryModel, 'xai.grok-4.7']);
+  assert.equal(model.value, defaultSummaryModel);
   assert.match(f.element('summary-notice').textContent, /xAI/);
   assert.equal(button.disabled, true);
   family.value = 'cohere'; family.listeners.get('change')();
@@ -204,7 +206,7 @@ test('stopping without an additional final enables summary and clearing discards
   const generating = button.click();
   assert.equal(button.disabled, true);
   await f.element('clear').click();
-  finish({ modelId: 'xai.grok-4.7', summary: 'Borrador anterior.' });
+  finish({ modelId: defaultSummaryModel, summary: 'Borrador anterior.' });
   await generating;
   assert.equal(f.element('summary-result').hidden, true);
   assert.equal(f.element('summary-draft').textContent, '');
@@ -224,8 +226,9 @@ test('stopping with a trailing provisional result enables summary of confirmed t
   assert.equal(button.disabled, false);
   assert.match(f.element('summary-availability').textContent, /fragmento en gris quedará fuera/);
   assert.equal(f.io.sent.length, 0);
+  f.io.summaryResponse = Promise.resolve({ modelId: defaultSummaryModel, summary: 'La persona manifestó que vio una bicicleta.' });
   await button.click();
-  assert.deepEqual(f.io.sent, [{ modelId: 'xai.grok-4.7', text: 'Vi una bicicleta.' }]);
+  assert.deepEqual(f.io.sent, [{ modelId: defaultSummaryModel, text: 'Vi una bicicleta.' }]);
 });
 
 test('a provisional-only transcript or interrupted audio keeps summary disabled', async () => {
