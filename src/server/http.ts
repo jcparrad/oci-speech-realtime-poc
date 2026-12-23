@@ -5,10 +5,15 @@ import { settings, type SessionToken } from '../shared/settings.ts';
 import { InstanceIdentityError } from './auth.ts';
 import { GlossaryRequestError, type Glossary } from './glossary.ts';
 
+import { SummaryRequestError, type SummaryService } from './summary.ts';
+import { summaryLimits } from '../shared/summary.ts';
+
 interface Options {
   port: number; publicDir: string; issue: () => Promise<SessionToken>;
   now?: () => number;
   glossary?: Glossary;
+  summary?: SummaryService;
+  summaryTimeoutMs?: number;
 }
 
 async function readBody(req: IncomingMessage, limit: number) {
@@ -22,6 +27,7 @@ async function readBody(req: IncomingMessage, limit: number) {
 }
 export function makeServer(options: Options) {
   let busy = false, lastIssue = -Infinity;
+  let generating = false;
   const now = options.now ?? Date.now;
   const assets: Record<string, [string, string]> = {
     '/': ['index.html', 'text/html; charset=utf-8'],
@@ -48,7 +54,7 @@ export function makeServer(options: Options) {
     const localWrite = req.headers.origin === `http://${host}` && req.headers['x-speech-poc'] === '1' &&
       req.headers['content-type'] === 'application/json';
     if (req.method === 'GET' && req.url === '/api/config') {
-      json(res, 200, { mode: 'live', settings, glossary: options.glossary?.view() }); return;
+      json(res, 200, { mode: 'live', settings, glossary: options.glossary?.view(), summary: options.summary?.catalog }); return;
     }
     if (req.url === '/api/glossary' && options.glossary) {
       try {
@@ -68,6 +74,51 @@ export function makeServer(options: Options) {
         if (error instanceof SyntaxError) json(res, 400, { error: 'El cuerpo debe ser JSON válido.' });
         else if (error instanceof GlossaryRequestError) json(res, error.status, { error: error.message });
         else json(res, 503, { error: 'No se pudo guardar o consultar el glosario. Revisa el almacenamiento de la PoC.' });
+      }
+      return;
+    }
+    if (req.url === '/api/summary') {
+      if (req.method !== 'POST') { json(res, 405, { error: 'Usa POST.' }); return; }
+      if (!localWrite) { json(res, 403, { error: 'Solicitud local no permitida.' }); return; }
+      if (!options.summary) { json(res, 503, { error: 'El resumen no está habilitado en esta instalación.' }); return; }
+      const body = await readBody(req, summaryLimits.bodyBytes);
+      if (body === undefined) { json(res, 413, { error: 'La declaración supera el tamaño permitido.' }); return; }
+      let payload: unknown;
+      try { payload = JSON.parse(body); } catch { json(res, 400, { error: 'El cuerpo debe ser JSON válido.' }); return; }
+      if (!payload || typeof payload !== 'object' || Object.keys(payload).length !== 2 ||
+        !('modelId' in payload) || typeof payload.modelId !== 'string' ||
+        !('text' in payload) || typeof payload.text !== 'string' || !payload.text.trim()) {
+        json(res, 400, { error: 'Selecciona un modelo y envía una declaración con texto final.' }); return;
+      }
+      if (payload.text.length > summaryLimits.textLength) {
+        json(res, 413, { error: 'La declaración supera el límite de texto para resumir.' }); return;
+      }
+      if (generating) { json(res, 429, { error: 'Hay un resumen en curso. Intenta de nuevo en unos segundos.' }); return; }
+      generating = true;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      const timer = setTimeout(cancel, options.summaryTimeoutMs ?? summaryLimits.timeoutMs);
+      res.once('close', cancel);
+      try {
+        const deadline = new Promise<never>((_, reject) => {
+          controller.signal.addEventListener('abort', () =>
+            reject(new SummaryRequestError(504, 'El modelo superó el tiempo de espera. Puedes reintentar.')), { once: true });
+        });
+        const generated = options.summary.generate(payload.modelId, payload.text.trim(), controller.signal);
+        const summary = await Promise.race([generated, deadline]);
+        if (!res.destroyed) json(res, 200, { modelId: payload.modelId, summary });
+      } catch (error) {
+        if (res.destroyed) return;
+        if (error instanceof SummaryRequestError) { json(res, error.status, { error: error.message }); return; }
+        if (error instanceof InstanceIdentityError) { json(res, 503, { error: error.message }); return; }
+        const code = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 0;
+        if (code === 429) json(res, 429, { error: 'OCI alcanzó la cuota o el límite temporal. Reintenta más tarde.' });
+        else if (code === 401 || code === 403) json(res, 502, { error: 'OCI rechazó el acceso al modelo. Revisa la política IAM y el compartimento.' });
+        else json(res, 502, { error: 'No se pudo generar el resumen. Revisa la disponibilidad del modelo o intenta de nuevo.' });
+      } finally {
+        clearTimeout(timer);
+        res.off('close', cancel);
+        generating = false;
       }
       return;
     }

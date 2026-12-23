@@ -1,0 +1,31 @@
+# Resumen de hechos con OCI Generative AI
+
+## Preparar la instalación
+
+En la VM OCI Compute de Bogotá que ejecuta Speech, el operador habilita el resumen mediante `OCI_GENAI_REGION` en el archivo privado `.env` de la app. Usa `us-chicago-1` para acceder al conjunto más amplio de opciones bajo demanda de esta demo, si la región está autorizada y preparada en tu entorno. También se admiten `us-ashburn-1` y `us-phoenix-1`. La app de Speech conserva su región de Bogotá. Consulta la [plantilla](../.env.example) y la [configuración de Compute](10_guia_compute_e_iam.md#paso-6-preparar-sistema-y-revisión-de-código).
+
+| Variable | Uso |
+| --- | --- |
+| `OCI_GENAI_REGION` | Región GenAI del catálogo y de las llamadas de resumen. Sin esta variable la función queda deshabilitada. |
+| `OCI_GENAI_COMPARTMENT_ID` | Compartimento de las llamadas de resumen. Si se omite se usa `OCI_COMPARTMENT_ID`. |
+| `OCI_GENAI_COHERE_REASONING_ENDPOINT_ID` | Opcional. OCID de un endpoint dedicado de Command A Reasoning, en la misma región configurada y autorizado para esta instalación. |
+
+El operador confirma que la VM puede acceder por HTTPS al endpoint de inferencia de la región elegida y, mediante su grupo dinámico, tiene permiso `use generative-ai-chat` en el compartimento que corresponda. Para un endpoint dedicado, confirma además su identidad, estado y acceso. Usa Instance Principal para Speech y para Chat y mantén los valores reales fuera del repositorio. [Permisos de Chat](https://docs.oracle.com/en-us/iaas/Content/generative-ai/chat-permissions.htm), [Instance Principal](https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/callingservicesfrominstances.htm).
+
+## Elegir el modelo
+
+Primero elige **Familia de modelos** y luego **Modelo**. Cuando esté disponible, se sugiere **xAI Grok → Grok 4.7**. El catálogo incluye xAI Grok, Google Gemini, Cohere Command, Meta Llama y OpenAI gpt-oss. Al seleccionar una opción sin ruta habilitada, el panel explica el motivo y desactiva el envío. Grok 4.20 Multi-Agent queda visible mientras se verifica su integración mediante OCI Responses API. Command A Reasoning requiere un endpoint dedicado. Las opciones de procesamiento externo indican si OCI entrega el texto a xAI o Google. [Regiones y modo de servicio](https://docs.oracle.com/en-us/iaas/Content/generative-ai/model-endpoint-regions.htm), [Grok Multi-Agent](https://docs.oracle.com/en-us/iaas/Content/generative-ai/xai-grok-4-20-multi-agent.htm), [tratamiento de datos](https://docs.oracle.com/en-us/iaas/Content/generative-ai/data-handling.htm).
+
+## Prueba manual del usuario
+
+1. Abre el túnel SSH y en el navegador visita la URL local comunicada para el despliegue. En el entorno de integración propuesto se usa el puerto local y remoto `8001`. Ajusta el comando de la [guía del túnel](10_guia_compute_e_iam.md#paso-7-túnel-y-pruebas) al puerto comunicado.
+2. Dicta un relato ficticio. Puedes usar «El martes por la tarde vi una bicicleta azul junto al parque. No vi quién se la llevó. Una vecina me dijo que el dueño se llamaba Esteban, pero yo no lo conozco». Pulsa **Detener** y espera el texto final.
+3. Selecciona **xAI Grok → Grok 4.7** si está habilitado. Pulsa **Generar resumen**. Revisa que el borrador sea breve, que la persona siga sin haber visto quién se llevó la bicicleta y que el nombre de Esteban se atribuya a la vecina. El modelo aparece junto al borrador.
+4. Cambia de familia y verifica que la lista de modelos cambie. Prueba otra opción habilitada con el mismo relato. Pulsa **Limpiar** antes de pasar a otra declaración. El resumen abarca todo el texto final acumulado desde el último «Limpiar».
+5. Si Speech no emitió un resultado final adicional y no quedan parciales, verifica que el panel solicite revisar el texto consolidado antes de habilitar el botón. Si la app advierte que el dictado quedó incompleto, vuelve a dictarlo después de limpiar. Si falla el modelo, verifica que conservas la transcripción y puedes reintentar cuando corresponda.
+
+## Operación y reversión
+
+Despliega una revisión identificada por SHA y usa `npm ci` con Node.js 24. En integración, emplea el puerto de loopback asignado y una unidad separada si hay otra demo activa. Conserva la última revisión operativa y su configuración privada para volver a arrancarla si el candidato falla. Puedes desactivar el resumen quitando las variables opcionales de GenAI y reiniciando el servicio. La prueba de acceso HTTP comprueba el arranque. La verificación de inferencia y micrófono corresponde a la prueba manual del usuario.
+
+La app envía el texto final cuando pulsas **Generar resumen** y mantiene el borrador en memoria. El audio sigue el flujo directo entre el navegador y OCI Speech. Usa exclusivamente contenido ficticio en esta demostración.

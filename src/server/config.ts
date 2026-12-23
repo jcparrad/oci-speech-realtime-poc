@@ -3,7 +3,21 @@ import { constants } from 'node:fs';
 import { resolve } from 'node:path';
 
 export class ConfigError extends Error {}
-export interface InstanceConfig { compartmentId: string; region: 'sa-bogota-1'; customizationId?: string }
+const summaryRegions = ['us-chicago-1', 'us-ashburn-1', 'us-phoenix-1'] as const;
+export interface SummaryConfig {
+  region: typeof summaryRegions[number];
+  compartmentId?: string;
+  cohereEndpointId?: string;
+}
+export interface InstanceConfig {
+  compartmentId: string;
+  region: 'sa-bogota-1';
+  customizationId?: string;
+  summary?: SummaryConfig;
+}
+const configKeys = ['OCI_REGION', 'OCI_COMPARTMENT_ID', 'OCI_SPEECH_CUSTOMIZATION_ID', 'OCI_GENAI_REGION',
+  'OCI_GENAI_COMPARTMENT_ID', 'OCI_GENAI_COHERE_REASONING_ENDPOINT_ID'];
+const compartmentPattern = /^ocid1\.compartment\.oc1\.\.[a-z0-9]{8,}$/;
 
 export function isCustomizationReference(value: unknown): value is string {
   return typeof value === 'string' && /^ocid1\.[a-z][a-z0-9]*\.oc1\.[a-z0-9-]*\.[a-z0-9]{8,}$/.test(value);
@@ -16,8 +30,8 @@ export function parseConfig(text: string): InstanceConfig {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
     const match = /^([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(line);
-    if (!match || !['OCI_REGION', 'OCI_COMPARTMENT_ID', 'OCI_SPEECH_CUSTOMIZATION_ID'].includes(match[1]) || values.has(match[1])) {
-      throw new ConfigError('.env admite OCI_REGION, OCI_COMPARTMENT_ID y OCI_SPEECH_CUSTOMIZATION_ID opcional, sin duplicados.');
+    if (!match || !configKeys.includes(match[1]) || values.has(match[1])) {
+      throw new ConfigError('.env admite las variables documentadas en .env.example, sin duplicados.');
     }
     values.set(match[1], match[2]);
   }
@@ -25,14 +39,30 @@ export function parseConfig(text: string): InstanceConfig {
     throw new ConfigError('OCI_REGION debe ser sa-bogota-1.');
   }
   const compartmentId = values.get('OCI_COMPARTMENT_ID');
-  if (!compartmentId || !/^ocid1\.compartment\.oc1\.\.[a-z0-9]{8,}$/.test(compartmentId)) {
+  if (!compartmentId || !compartmentPattern.test(compartmentId)) {
     throw new ConfigError('OCI_COMPARTMENT_ID debe contener un OCID de compartimento válido, sin comillas ni placeholders.');
   }
   const customizationId = values.get('OCI_SPEECH_CUSTOMIZATION_ID');
   if (customizationId && !isCustomizationReference(customizationId)) {
     throw new ConfigError('OCI_SPEECH_CUSTOMIZATION_ID debe contener un OCID sin comillas ni marcadores.');
   }
-  return { region: 'sa-bogota-1', compartmentId, ...(customizationId ? { customizationId } : {}) };
+  const config: InstanceConfig = { region: 'sa-bogota-1', compartmentId, ...(customizationId ? { customizationId } : {}) };
+  const summaryRegion = values.get('OCI_GENAI_REGION');
+  const summaryCompartment = values.get('OCI_GENAI_COMPARTMENT_ID');
+  const cohereEndpointId = values.get('OCI_GENAI_COHERE_REASONING_ENDPOINT_ID');
+  const region = summaryRegions.find(candidate => candidate === summaryRegion);
+  if ((values.has('OCI_GENAI_REGION') || summaryCompartment || cohereEndpointId) && !region) {
+    throw new ConfigError('OCI_GENAI_REGION debe indicar Chicago, Ashburn o Phoenix con su identificador OCI.');
+  }
+  if (summaryCompartment && !compartmentPattern.test(summaryCompartment)) {
+    throw new ConfigError('OCI_GENAI_COMPARTMENT_ID debe contener un OCID de compartimento válido.');
+  }
+  if (cohereEndpointId && (!/^ocid1\.generativeaiendpoint\.oc1\.[a-z0-9-]+\.[a-z0-9]{8,}$/.test(cohereEndpointId) ||
+    cohereEndpointId.split('.')[3] !== region)) {
+    throw new ConfigError('El OCID del endpoint dedicado debe corresponder a OCI_GENAI_REGION.');
+  }
+  if (region) config.summary = { region, compartmentId: summaryCompartment || undefined, cohereEndpointId: cohereEndpointId || undefined };
+  return config;
 }
 
 export async function loadConfig(appRoot: string): Promise<InstanceConfig> {

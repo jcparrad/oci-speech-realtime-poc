@@ -20,34 +20,38 @@ const instanceOnly: Dependencies<AIServiceSpeechClient> = {
   },
 };
 
-export function speechClientFactory(config: InstanceConfig): () => Promise<AIServiceSpeechClient> {
-  return lazyClient(config, instanceOnly);
+export function instanceProvider(config: InstanceConfig, buildProvider = instanceOnly.buildProvider) {
+  let pending: Promise<Provider> | undefined;
+  return () => pending ??= (async () => {
+    try {
+      const provider = await buildProvider();
+      if (provider.getRegion().regionId !== config.region) {
+        throw new InstanceIdentityError('La instancia debe estar en sa-bogota-1 para esta PoC.');
+      }
+      return provider;
+    } catch (error) {
+      if (error instanceof InstanceIdentityError) throw error;
+      throw new InstanceIdentityError('No se obtuvo identidad de instancia. Ejecuta el backend en OCI Compute y revisa metadata, red y reloj.');
+    }
+  })().catch(error => { pending = undefined; throw error; });
 }
 
-function lazyClient<Client extends SpeechClient>(config: InstanceConfig, dependencies: Dependencies<Client>) {
+export function speechClientFactory(config: InstanceConfig, provider = instanceProvider(config)): () => Promise<AIServiceSpeechClient> {
+  return lazyClient(provider, instanceOnly.makeClient);
+}
+
+function lazyClient<Client extends SpeechClient>(provider: () => Promise<Provider>, makeClient: (provider: Provider) => Client) {
   let pending: Promise<Client> | undefined;
-  return () => {
-    if (!pending) {
-      pending = (async () => {
-        try {
-          const provider = await dependencies.buildProvider();
-          if (provider.getRegion().regionId !== config.region) {
-            throw new InstanceIdentityError('La instancia debe estar en sa-bogota-1 para esta PoC.');
-          }
-          return dependencies.makeClient(provider);
-        } catch (error) {
-          if (error instanceof InstanceIdentityError) throw error;
-          throw new InstanceIdentityError('No se obtuvo identidad de instancia. Ejecuta el backend en OCI Compute y revisa metadata, red y reloj.');
-        }
-      })().catch(error => { pending = undefined; throw error; });
-    }
-    return pending;
-  };
+  return () => pending ??= provider().then(makeClient).catch(error => {
+    pending = undefined;
+    if (error instanceof InstanceIdentityError) throw error;
+    throw new InstanceIdentityError('No se pudo preparar el cliente de Speech con la identidad de instancia.');
+  });
 }
 
 // Dependencies are replaced only by unit tests; there is no simulated app mode.
 export function createIssuer(config: InstanceConfig, dependencies?: Dependencies<SpeechClient>) {
-  return sessionIssuer(config, dependencies ? lazyClient(config, dependencies) : speechClientFactory(config));
+  return sessionIssuer(config, dependencies ? lazyClient(instanceProvider(config, dependencies.buildProvider), dependencies.makeClient) : speechClientFactory(config));
 }
 
 export function sessionIssuer(config: InstanceConfig, client: () => Promise<SpeechClient>): () => Promise<SessionToken> {

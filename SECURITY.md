@@ -14,7 +14,7 @@ Incluye revisión, entorno, pasos mínimos con datos sintéticos e impacto. No p
 
 No se necesitan API keys personales ni config OCI. El SDK usa la identidad temporal de la instancia, limitada por IAM. Las personas con acceso a esa máquina pueden aprovechar sus permisos: restringir SSH y revisar el grupo dinámico. No publicar `.env`, claves SSH, tokens, firmas, cabeceras de autenticación ni OCID/IP reales del despliegue.
 
-Tampoco publicar audio, relatos, transcripciones, capturas de consola o red y logs. La app no guarda automáticamente audio ni texto; su visor contiene lo dictado. Los tokens temporales siguen siendo sensibles. No activar trazas detalladas del SDK ni imprimir respuestas del endpoint de sesión.
+Tampoco publicar audio, relatos, transcripciones, capturas de consola o red y logs. La app no guarda automáticamente audio ni texto; su visor contiene lo dictado. Al generar un resumen, el backend envía el texto final a OCI Generative AI y el panel indica el proveedor que lo procesa. En esta PoC se usan relatos ficticios. Los tokens temporales siguen siendo sensibles. No activar trazas detalladas del SDK ni imprimir respuestas del endpoint de sesión.
 
 ## Prevención y respuesta
 

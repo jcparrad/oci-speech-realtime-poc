@@ -20,6 +20,33 @@
           <div class="text-meta"><span><b id="characters">0</b> caracteres consolidados</span><span><b id="segments">0</b> segmentos en esta sesión</span></div>
           <div class="actions"><button id="start" class="primary" disabled>Iniciar dictado</button><button id="stop" disabled>Detener</button><button id="clear" class="quiet">Limpiar</button></div>
           <p id="status" class="status" role="status">Consultando el servidor local…</p>
+          <section class="summary-panel" aria-labelledby="summary-title">
+            <h2 id="summary-title">Resumen de hechos</h2>
+            <p class="summary-help">Detén el dictado y revisa el texto consolidado. El resumen incluye todo lo escrito desde el último uso de «Limpiar».</p>
+            <div class="summary-selectors">
+              <div>
+                <label for="summary-family">Familia de modelos</label>
+                <select id="summary-family" disabled></select>
+              </div>
+              <div>
+                <label for="summary-model">Modelo</label>
+                <select id="summary-model" aria-describedby="summary-availability" disabled></select>
+              </div>
+            </div>
+            <p id="summary-notice" class="summary-help"></p>
+            <p id="summary-availability" class="summary-help" role="status"></p>
+            <label id="summary-review" class="summary-review" hidden>
+              <input id="summary-reviewed" type="checkbox">
+              Revisé el texto final disponible. Entiendo que Speech no confirmó el último cierre.
+            </label>
+            <button id="generate-summary" type="button" disabled>Generar resumen</button>
+            <p id="summary-status" class="status" role="status" aria-atomic="true"></p>
+            <div id="summary-result" class="summary-result" hidden aria-labelledby="summary-result-title">
+              <h3 id="summary-result-title">Borrador generado</h3>
+              <p class="summary-help"><span id="summary-used-model"></span> · Revisa el borrador antes de usarlo.</p>
+              <p id="summary-draft" class="summary-draft"></p>
+            </div>
+          </section>
         </section>
         <aside>
           <section class="settings"><p class="eyebrow">CONFIGURACIÓN DE LA PRUEBA</p><h2>Ajustes del dictado.</h2><dl><div><dt>Región</dt><dd>Bogotá <span>sa-bogota-1</span></dd></div><div><dt>Modelo</dt><dd>Oracle ASR <span>Dominio general</span></dd></div><div><dt>Idioma</dt><dd>Español <span>España · es-ES</span></dd></div><div><dt>Puntuación</dt><dd class="enabled">Automática <span>Activada</span></dd></div></dl><div class="fine-settings"><span>Cierre por silencio <b>1.000 ms</b></span><span>Estabilidad parcial <b>Media</b></span><span>Duración máxima <b>5 minutos</b></span></div></section>

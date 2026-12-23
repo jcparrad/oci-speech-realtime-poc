@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
+import type { SummaryCatalog } from '../src/shared/summary.ts';
 import type { GlossaryView } from '../src/shared/settings.ts';
 
 // Browser boundaries are replaced only in this test bundle. No microphone or OCI access.
@@ -14,6 +15,7 @@ const result = await build({ entryPoints: ['src/client/app.ts'], bundle: true, p
         export class Microphone {
           async prepare() { globalThis.io.calls.push('microphone.prepare'); if (globalThis.io.micError) throw globalThis.io.micError; }
           start() { globalThis.io.calls.push('microphone.start'); }
+          async stop() { return globalThis.io.flushed; }
           dispose() { globalThis.io.calls.push('microphone.dispose'); }
         }` : `
         export class SpeechConnection {
@@ -23,36 +25,46 @@ const result = await build({ entryPoints: ['src/client/app.ts'], bundle: true, p
             globalThis.io.customizationId = customizationId;
             await globalThis.io.connected;
           }
+          async requestFinal() { globalThis.io.calls.push('websocket.final'); globalThis.io.onFinal?.(); }
           close() { globalThis.io.calls.push('websocket.close'); }
         }` }));
     },
   }] });
 
 const demoCustomization = 'ocid1.speechcustomization.oc1..synthetic';
-async function fixture(mode: unknown = 'live', micError?: Error, tokenError = false, glossary?: GlossaryView) {
+async function fixture(mode: unknown = 'live', micError?: Error, tokenError = false, glossary?: GlossaryView, summary?: SummaryCatalog) {
   const elements = new Map<string, any>();
   const element = (id: string) => {
     if (!elements.has(id)) elements.set(id, {
       textContent: '', value: '', checked: false, disabled: false, hidden: false, dataset: {}, classList: { toggle() {} },
       listeners: new Map<string, () => unknown>(),
       addEventListener(name: string, fn: () => unknown) { this.listeners.set(name, fn); },
+      replaceChildren(...options: { value: string; text: string }[]) { this.options = options; this.value = options[0]?.value ?? ''; },
       async click() { if (!this.disabled) await this.listeners.get('click')?.(); },
     });
     return elements.get(id);
   };
   let connect!: () => void;
-  const io = { calls: [] as string[], micError, customizationId: undefined as string | undefined, receive: (_value: unknown) => {},
+  const io = { calls: [] as string[], micError, flushed: true, onFinal: undefined as (() => void) | undefined,
+    summaryResponse: Promise.resolve({ modelId: 'xai.grok-4.7', summary: 'La persona manifestó que vio una bicicleta.' }),
+    sent: [] as { modelId: string; text: string }[], customizationId: undefined as string | undefined, receive: (_value: unknown) => {},
     connected: new Promise<void>(resolve => { connect = resolve; }) };
   runInNewContext(result.outputFiles[0].text, {
-    io, Error, Date, AbortController, setTimeout, clearTimeout, setInterval() { return 0; },
-    document: { getElementById: element }, window: { addEventListener() {} },
+    io, Error, Date, AbortController, clearTimeout, setInterval() { return 0; },
+    setTimeout(fn: () => void, ms: number) { return setTimeout(fn, ms === 5000 ? 0 : ms); },
+    Option: function (text: string, value: string) { return { text, value }; },
+    document: { getElementById: element, querySelector: (id: string) => element(id.slice(1)) }, window: { addEventListener() {} },
     async fetch(path: string, options?: { method: string; body: string }) {
       io.calls.push(path);
-      if (path === '/api/config') return { ok: true, async json() { return { mode, glossary }; } };
+      if (path === '/api/config') return { ok: true, async json() { return { mode, glossary, summary }; } };
       if (path === '/api/glossary') {
         assert.equal(options?.method, 'POST');
         assert.deepEqual(JSON.parse(options!.body), { terms: 'SPOA\nQuibdó' });
         return { ok: true, async json() { return { status: 'active', customizationId: demoCustomization, terms: ['SPOA', 'Quibdó'] }; } };
+      }
+      if (path === '/api/summary') {
+        io.sent.push(JSON.parse(options!.body));
+        return { ok: true, async json() { return io.summaryResponse; } };
       }
       assert.equal(path, '/api/speech/session');
       return { ok: !tokenError, async json() { return tokenError ? { error: 'Autorización rechazada.' } :
@@ -130,4 +142,85 @@ test('authorization errors release the microphone without opening a connection o
   assert.equal(f.element('final').textContent, '');
   assert.equal(f.io.calls.includes('websocket.open'), false);
   assert.equal(f.io.calls.includes('microphone.dispose'), true);
+});
+
+const summaryCatalog: SummaryCatalog = { suggestedModel: 'xai.grok-4.7', families: [
+  { id: 'grok', label: 'xAI Grok', processor: 'xAI', models: [
+    { id: 'xai.grok-4.7', label: 'Grok 4.7' },
+    { id: 'xai.multi', label: 'Multi-Agent', unavailable: 'Ruta pendiente.' },
+  ] },
+  { id: 'cohere', label: 'Cohere Command', processor: 'OCI', models: [
+    { id: 'cohere.command', label: 'Command A' },
+  ] },
+] };
+const resultSegment = (transcription: string, isFinal = true) => ({
+  event: 'RESULT', transcriptions: [{ transcription, isFinal, startTimeInMs: 0, endTimeInMs: 1000 }],
+});
+
+test('summary filters models by family and sends consolidated text only after explicit generation', async () => {
+  const f = await fixture('live', undefined, false, undefined, summaryCatalog);
+  const family = f.element('summary-family'), model = f.element('summary-model'), button = f.element('generate-summary');
+  assert.equal(family.value, 'grok');
+  assert.equal(model.value, 'xai.grok-4.7');
+  assert.match(f.element('summary-notice').textContent, /xAI/);
+  assert.equal(button.disabled, true);
+  family.value = 'cohere'; family.listeners.get('change')();
+  assert.deepEqual(Array.from(model.options, (option: any) => option.value), ['cohere.command']);
+  family.value = 'grok'; family.listeners.get('change')();
+  for (const paragraph of ['Vi una bicicleta.', 'No vi quién se la llevó.']) {
+    const starting = f.element('start').click(); f.connect(); await starting;
+    f.io.receive(resultSegment('Texto provisional.', false));
+    assert.equal(button.disabled, true);
+    f.io.onFinal = () => f.io.receive(resultSegment(paragraph));
+    const stopping = f.element('stop').click();
+    assert.equal(button.disabled, true);
+    await stopping;
+  }
+  assert.equal(f.io.sent.length, 0);
+  model.value = 'xai.multi'; model.listeners.get('change')();
+  assert.equal(button.disabled, true);
+  model.value = 'xai.grok-4.7'; model.listeners.get('change')();
+  await button.click();
+  assert.deepEqual(f.io.sent, [{ modelId: 'xai.grok-4.7', text: 'Vi una bicicleta. No vi quién se la llevó.' }]);
+  assert.equal(f.element('summary-used-model').textContent, 'Grok 4.7');
+  assert.match(f.element('summary-draft').textContent, /bicicleta/);
+});
+
+test('unconfirmed close requires review and a late result cannot repopulate a cleared draft', async () => {
+  const f = await fixture('live', undefined, false, undefined, summaryCatalog);
+  const start = f.element('start'), button = f.element('generate-summary');
+  const starting = start.click(); f.connect(); await starting;
+  f.io.receive(resultSegment('Vi una bicicleta.'));
+  await f.element('stop').click();
+  assert.equal(button.disabled, true);
+  const review = f.element('summary-reviewed');
+  assert.equal(f.element('summary-review').hidden, false);
+  review.checked = true; review.listeners.get('change')();
+  assert.equal(button.disabled, false);
+  let finish!: (result: { modelId: string; summary: string }) => void;
+  f.io.summaryResponse = new Promise(resolve => { finish = resolve; });
+  const generating = button.click();
+  assert.equal(button.disabled, true);
+  await f.element('clear').click();
+  finish({ modelId: 'xai.grok-4.7', summary: 'Borrador anterior.' });
+  await generating;
+  assert.equal(f.element('summary-result').hidden, true);
+  assert.equal(f.element('summary-draft').textContent, '');
+});
+
+test('partial or unflushed audio blocks the summary', async () => {
+  for (const flushed of [true, false]) {
+    const f = await fixture('live', undefined, false, undefined, summaryCatalog);
+    const starting = f.element('start').click(); f.connect(); await starting;
+    f.io.receive(resultSegment('Texto final.'));
+    if (flushed) {
+      f.io.receive({ event: 'RESULT', transcriptions: [{ ...resultSegment('Provisional.', false).transcriptions[0],
+        startTimeInMs: 1000, endTimeInMs: 2000 }] });
+    }
+    f.io.flushed = flushed;
+    await f.element('stop').click();
+    assert.equal(f.element('summary-review').hidden, true);
+    assert.equal(f.element('generate-summary').disabled, true);
+    assert.match(f.element('summary-availability').textContent, /incompleto/);
+  }
 });

@@ -3,7 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, ConfigError } from './config.ts';
 import { makeServer } from './http.ts';
 import { openGlossary } from './glossary.ts';
-import { sessionIssuer, speechClientFactory } from './auth.ts';
+import { instanceProvider, sessionIssuer, speechClientFactory } from './auth.ts';
+
+import { ociSummary } from './summary.ts';
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
@@ -14,9 +16,10 @@ try {
     throw new ConfigError('Opción admitida: --port=8000 (1024–65535).');
   }
   const config = await loadConfig(appRoot);
-  const client = speechClientFactory(config);
+  const provider = instanceProvider(config);
+  const client = speechClientFactory(config, provider);
   const glossary = await openGlossary(config, resolve(appRoot, '..', '.secrets', `${basename(appRoot)}-glossary.json`), client);
-  const server = makeServer({ port, publicDir: resolve(appRoot, 'dist/public'), issue: sessionIssuer(config, client), glossary });
+  const server = makeServer({ port, publicDir: resolve(appRoot, 'dist/public'), issue: sessionIssuer(config, client), glossary, summary: ociSummary(config, provider) });
   server.on('error', () => { console.error('No se pudo abrir el puerto local. Revisa si está ocupado.'); process.exitCode = 1; });
   server.listen(port, '127.0.0.1', () => {
     console.log(`PoC Speech: http://127.0.0.1:${port}`);
