@@ -1,3 +1,4 @@
+import { summaryPanel } from './summary.ts';
 import { Microphone } from './audio.ts';
 import { SpeechConnection } from './connection.ts';
 import { Transcript, safeResult } from '../shared/transcript.ts';
@@ -22,6 +23,19 @@ let configured = false;
 let phase: 'idle' | 'starting' | 'recording' | 'stopping' = 'idle';
 let run = 0, startedAt = 0, finalTextBeforeRun = '';
 let events: unknown[] = [];
+let audioInterrupted = false;
+
+function finalText() {
+  return [finalTextBeforeRun, transcript.finalText].filter(Boolean).join(' ');
+}
+
+const summary = summaryPanel(() => {
+  const text = finalText();
+  if (phase !== 'idle') return { text, state: 'waiting' };
+  if (audioInterrupted) return { text, state: 'interrupted' };
+  if (transcript.hasPending) return { text, state: 'partial' };
+  return { text, state: text ? 'ready' : 'empty' };
+});
 
 function status(text: string, error = false) {
   el('status').textContent = text;
@@ -35,6 +49,7 @@ function controls(next: typeof phase) {
   el('live-dot').classList.toggle('active', phase === 'recording');
   el('session-state').textContent = { idle: 'En espera', starting: 'Conectando', recording: 'Escuchando', stopping: 'Finalizando' }[phase];
   glossaryControls();
+  summary.update();
 }
 
 function glossaryControls() {
@@ -109,12 +124,13 @@ publishGlossary.addEventListener('click', async () => {
   }
 });
 function render() {
-  const combined = [finalTextBeforeRun, transcript.finalText].filter(Boolean).join(' ');
+  const combined = finalText();
   el('final').textContent = combined;
   el('empty').hidden = Boolean(combined || transcript.partialText);
   el('partial').textContent = transcript.partialText;
   el('characters').textContent = String(combined.length);
   el('segments').textContent = String(transcript.finalCount);
+  summary.update();
 }
 function receive(value: unknown) {
   const safe = safeResult(value);
@@ -126,6 +142,7 @@ function receive(value: unknown) {
   el('event-count').textContent = String(events.length);
 }
 function fail(text: string) {
+  if (phase === 'recording' || phase === 'stopping') audioInterrupted = true;
   ++run; controller?.abort();
   microphone?.dispose(); connection?.close();
   status(text, true); controls('idle');
@@ -134,7 +151,8 @@ start.addEventListener('click', async () => {
   if (!configured || phase !== 'idle') return;
   const customizationId = useGlossary.checked ? glossary?.customizationId : undefined;
   if (transcript.hasPending) { status('Hay texto provisional sin confirmar. Revísalo y usa Limpiar antes de otra prueba.', true); return; }
-  finalTextBeforeRun = [finalTextBeforeRun, transcript.finalText].filter(Boolean).join(' ');
+  summary.reset();
+  finalTextBeforeRun = finalText();
   transcript = new Transcript(); render();
   events = []; el('events').textContent = '[]'; el('event-count').textContent = '0';
   startedAt = Date.now(); const thisRun = ++run;
@@ -187,15 +205,21 @@ stop.addEventListener('click', async () => {
     if (thisRun !== run) return;
     connection?.close();
     const confirmed = finalizationConfirmed(transcript, before);
-    status(confirmed ? 'Dictado detenido. Se recibió resultado final; revisa el texto.' :
-      'Dictado detenido sin confirmación final adicional. Revisa el último fragmento y cualquier texto provisional.', !confirmed);
+    if (transcript.hasPending) {
+      status('Dictado detenido. El fragmento en gris sigue provisional.');
+    } else if (confirmed) {
+      status('Dictado detenido. Revisa el texto final.');
+    } else {
+      status('Dictado detenido. Speech no envió un resultado final adicional. Revisa el texto disponible.');
+    }
     controls('idle');
   } catch { if (thisRun === run) fail('No se pudo confirmar el cierre completo. Revisa el último texto antes de continuar.'); }
 });
 
 clear.addEventListener('click', () => {
   if (phase !== 'idle') return;
-  transcript = new Transcript(); finalTextBeforeRun = ''; events = []; render();
+  transcript = new Transcript(); finalTextBeforeRun = ''; events = []; audioInterrupted = false;
+  summary.reset(); render();
   el('events').textContent = '[]'; el('event-count').textContent = '0';
   el('elapsed').textContent = '00:00'; status('Texto y eventos eliminados de esta vista.');
 });
@@ -206,12 +230,13 @@ setInterval(() => {
     if (seconds >= 300 && phase === 'recording') stop.click();
   }
 }, 250);
-window.addEventListener('pagehide', () => { ++run; clearTimeout(glossaryPoll); controller?.abort(); microphone?.dispose(); connection?.close(); });
+window.addEventListener('pagehide', () => { ++run; summary.reset(); clearTimeout(glossaryPoll); controller?.abort(); microphone?.dispose(); connection?.close(); });
 
 controls('idle'); start.disabled = true;
 fetch('/api/config').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(config => {
   if (config?.mode !== 'live') throw new Error('Configuración de servidor incompatible.');
   renderGlossary(config.glossary, true);
+  summary.configure(config.summary);
   scheduleGlossaryCheck();
   configured = true;
   el('mode').textContent = 'Dictado con OCI';

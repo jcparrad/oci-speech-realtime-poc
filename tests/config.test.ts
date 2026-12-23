@@ -43,3 +43,17 @@ test('only the app-root .env is loaded; missing config cannot inherit process en
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('GenAI configuration is optional, regional and accepts a dedicated endpoint only in that region', () => {
+  assert.equal(parseConfig(env).summary, undefined);
+  const configured = env + 'OCI_GENAI_REGION=us-chicago-1\n';
+  assert.equal(parseConfig(configured).summary?.region, 'us-chicago-1');
+  assert.equal(parseConfig(configured + 'OCI_GENAI_COHERE_REASONING_ENDPOINT_ID=ocid1.generativeaiendpoint.oc1.us-chicago-1.synthetic\n')
+    .summary?.cohereEndpointId, 'ocid1.generativeaiendpoint.oc1.us-chicago-1.synthetic');
+  for (const text of [env + 'OCI_GENAI_REGION=sa-bogota-1\n',
+    env + 'OCI_GENAI_COMPARTMENT_ID=ocid1.compartment.oc1..synthetic\n',
+    configured + 'OCI_GENAI_COMPARTMENT_ID=synthetic\n',
+    configured + 'OCI_GENAI_COHERE_REASONING_ENDPOINT_ID=ocid1.generativeaiendpoint.oc1.us-phoenix-1.synthetic\n']) {
+    assert.throws(() => parseConfig(text));
+  }
+});

@@ -39,6 +39,10 @@ La aplicación escucha en `127.0.0.1:8000` dentro de Compute. El túnel da acces
 
 La demo permite publicar palabras y frases y activar el glosario para la siguiente sesión de dictado. La [guía del glosario](docs/12_glosario_transcripcion.md) explica cómo usarlo, qué ocurre mientras OCI lo prepara y dónde está el código.
 
+### Resumen de hechos
+
+Una instalación con OCI Generative AI habilitado permite elegir la familia y el modelo y generar un borrador a partir del texto final del dictado. La [guía del resumen](docs/13_resumen_hechos.md) explica la configuración, el catálogo y la prueba con relatos ficticios.
+
 ## Validación y ayuda
 
 Se completaron las 23 pruebas automatizadas, la compilación, la emisión real de sesión mediante Instance Principal y una conexión WSS desde Compute. El participante confirmó que el dictado en su navegador funciona y muestra el texto. El CI del merge a `main` también terminó correctamente. Consulta las versiones, la fecha y el alcance de cada comprobación en [fuentes y validación](docs/04_fuentes_y_validacion.md).

@@ -11,6 +11,7 @@ Se conservaron sin cambios los textos de licencia y avisos que acompañan a las 
 | `@oracle/oci-ai-speech-realtime-web` | 2.2.0 | `UPL` | [LICENSE.txt](third_party/oracle__oci-ai-speech-realtime-web/LICENSE.txt) |
 | `oci-aispeech` | 2.147.0 | `(UPL-1.0 OR Apache-2.0)` | [LICENSE.txt](third_party/oci-aispeech/LICENSE.txt), [NOTICE.txt](third_party/oci-aispeech/NOTICE.txt), [THIRD_PARTY_LICENSES.txt](third_party/oci-aispeech/THIRD_PARTY_LICENSES.txt) |
 | `oci-common` | 2.147.0 | `(UPL-1.0 OR Apache-2.0)` | [LICENSE.txt](third_party/oci-common/LICENSE.txt), [NOTICE.txt](third_party/oci-common/NOTICE.txt), [THIRD_PARTY_LICENSES.txt](third_party/oci-common/THIRD_PARTY_LICENSES.txt) |
+| `oci-generativeaiinference` | 2.147.0 | `(UPL-1.0 OR Apache-2.0)` | [LICENSE.txt](third_party/oci-generativeaiinference/LICENSE.txt), [NOTICE.txt](third_party/oci-generativeaiinference/NOTICE.txt), [THIRD_PARTY_LICENSES.txt](third_party/oci-generativeaiinference/THIRD_PARTY_LICENSES.txt) |
 | `@types/node` | 24.0.0 | `MIT` | [LICENSE](third_party/types__node/LICENSE) |
 | `esbuild` | 0.28.2 | `MIT` | [LICENSE.md](third_party/esbuild/LICENSE.md) |
 | `typescript` | 5.9.3 | `Apache-2.0` | [LICENSE.txt](third_party/typescript/LICENSE.txt), [ThirdPartyNoticeText.txt](third_party/typescript/ThirdPartyNoticeText.txt) |

@@ -588,6 +588,15 @@
       "optional": false
     },
     {
+      "path": "node_modules/oci-generativeaiinference",
+      "version": "2.147.0",
+      "license_declared": "(UPL-1.0 OR Apache-2.0)",
+      "resolved": "https://registry.npmjs.org/oci-generativeaiinference/-/oci-generativeaiinference-2.147.0.tgz",
+      "integrity": "sha512-wk2OVFslX+FcFC1rTklBrapN3KUvyGxD0JRQxMOAvptO6C+WqY6IRmmEveaXCpTSKrvpeTlxY59cwyWUHOjzOg==",
+      "dev": false,
+      "optional": false
+    },
+    {
       "path": "node_modules/opossum",
       "version": "5.0.1",
       "license_declared": "Apache-2.0",
@@ -780,6 +789,24 @@
       "version": "5.9.3",
       "path": "third_party/typescript/ThirdPartyNoticeText.txt",
       "sha256": "1af3c68039c57e539422da82a4faada506ce6d0ea6f90e0b699d02dbcdb7a90c"
+    },
+    {
+      "package": "oci-generativeaiinference",
+      "version": "2.147.0",
+      "path": "third_party/oci-generativeaiinference/LICENSE.txt",
+      "sha256": "e3ca6425edee05ff4cca73b7b32ebb196d1a043fbbabfdf120a4b996b1048148"
+    },
+    {
+      "package": "oci-generativeaiinference",
+      "version": "2.147.0",
+      "path": "third_party/oci-generativeaiinference/NOTICE.txt",
+      "sha256": "653df3cccad974dcc2dfebc722e9f8517f836303a9d6622d5fd0f904ab7d7647"
+    },
+    {
+      "package": "oci-generativeaiinference",
+      "version": "2.147.0",
+      "path": "third_party/oci-generativeaiinference/THIRD_PARTY_LICENSES.txt",
+      "sha256": "e12d3e06a648af46c856c7cfe6148e08bd2055850c45f734c55952883097e880"
     }
   ]
 }
