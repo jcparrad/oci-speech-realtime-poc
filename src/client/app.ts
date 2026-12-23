@@ -23,7 +23,6 @@ let configured = false;
 let phase: 'idle' | 'starting' | 'recording' | 'stopping' = 'idle';
 let run = 0, startedAt = 0, finalTextBeforeRun = '';
 let events: unknown[] = [];
-let lastClose: 'ready' | 'review' = 'review';
 let audioInterrupted = false;
 
 function finalText() {
@@ -33,8 +32,9 @@ function finalText() {
 const summary = summaryPanel(() => {
   const text = finalText();
   if (phase !== 'idle') return { text, state: 'waiting' };
-  if (transcript.hasPending || audioInterrupted) return { text, state: 'incomplete' };
-  return { text, state: text ? lastClose : 'empty' };
+  if (audioInterrupted) return { text, state: 'interrupted' };
+  if (transcript.hasPending) return { text, state: 'partial' };
+  return { text, state: text ? 'ready' : 'empty' };
 });
 
 function status(text: string, error = false) {
@@ -205,16 +205,20 @@ stop.addEventListener('click', async () => {
     if (thisRun !== run) return;
     connection?.close();
     const confirmed = finalizationConfirmed(transcript, before);
-    lastClose = confirmed ? 'ready' : 'review';
-    status(confirmed ? 'Dictado detenido. Se recibió resultado final; revisa el texto.' :
-      'Dictado detenido sin confirmación final adicional. Revisa el último fragmento y cualquier texto provisional.', !confirmed);
+    if (transcript.hasPending) {
+      status('Dictado detenido. El fragmento en gris sigue provisional.');
+    } else if (confirmed) {
+      status('Dictado detenido. Revisa el texto final.');
+    } else {
+      status('Dictado detenido. Speech no envió un resultado final adicional. Revisa el texto disponible.');
+    }
     controls('idle');
   } catch { if (thisRun === run) fail('No se pudo confirmar el cierre completo. Revisa el último texto antes de continuar.'); }
 });
 
 clear.addEventListener('click', () => {
   if (phase !== 'idle') return;
-  transcript = new Transcript(); finalTextBeforeRun = ''; events = []; lastClose = 'review'; audioInterrupted = false;
+  transcript = new Transcript(); finalTextBeforeRun = ''; events = []; audioInterrupted = false;
   summary.reset(); render();
   el('events').textContent = '[]'; el('event-count').textContent = '0';
   el('elapsed').textContent = '00:00'; status('Texto y eventos eliminados de esta vista.');

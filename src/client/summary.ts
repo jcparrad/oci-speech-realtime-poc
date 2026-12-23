@@ -1,13 +1,11 @@
 import { summaryLimits, type SummaryCatalog } from '../shared/summary.ts';
 
-type Source = { text: string; state: 'empty' | 'waiting' | 'ready' | 'review' | 'incomplete' };
+type Source = { text: string; state: 'empty' | 'waiting' | 'ready' | 'partial' | 'interrupted' };
 
 export function summaryPanel(source: () => Source) {
   const familySelect = document.querySelector<HTMLSelectElement>('#summary-family')!;
   const modelSelect = document.querySelector<HTMLSelectElement>('#summary-model')!;
   const button = document.querySelector<HTMLButtonElement>('#generate-summary')!;
-  const review = document.querySelector<HTMLInputElement>('#summary-reviewed')!;
-  const reviewLabel = document.querySelector<HTMLElement>('#summary-review')!;
   const availability = document.querySelector<HTMLElement>('#summary-availability')!;
   const notice = document.querySelector<HTMLElement>('#summary-notice')!;
   const stateMessage = document.querySelector<HTMLElement>('#summary-status')!;
@@ -29,15 +27,18 @@ export function summaryPanel(source: () => Source) {
     const selected = model();
     familySelect.disabled = !catalog || Boolean(request);
     modelSelect.disabled = !family() || Boolean(request);
-    reviewLabel.hidden = state !== 'review' || !catalog || !text;
-    review.disabled = Boolean(request);
+    const usable = state === 'ready' || state === 'partial';
     button.disabled = !selected || Boolean(selected.unavailable || request) || !text ||
-      text.length > summaryLimits.textLength || !(state === 'ready' || (state === 'review' && review.checked));
+      text.length > summaryLimits.textLength || !usable;
     button.textContent = request ? 'Generando…' : 'Generar resumen';
-    const hint = !catalog ? 'Resumen no habilitado en esta instalación.'
-      : selected?.unavailable ?? (state === 'incomplete' ? 'El dictado quedó incompleto. Revisa el texto y usa «Limpiar» antes de repetir la declaración.'
-        : state === 'waiting' ? 'El resumen estará disponible al terminar el dictado.'
-        : text.length > summaryLimits.textLength ? 'La declaración supera el límite de texto para resumir.' : '');
+    const sourceHint = state === 'interrupted' ? 'El audio se interrumpió. Usa «Limpiar» antes de repetir el dictado.'
+      : state === 'waiting' ? 'El resumen estará disponible al terminar el dictado.'
+      : text.length > summaryLimits.textLength ? 'La declaración supera el límite de texto para resumir.'
+      : state === 'partial' ? (text ? 'El resumen usará solo el texto confirmado. El fragmento en gris quedará fuera.'
+        : 'Solo quedó texto provisional. Usa «Limpiar» y repite el dictado para generar un resumen.')
+      : '';
+    const hint = catalog ? [selected?.unavailable, sourceHint].filter(Boolean).join(' ')
+      : 'Resumen no habilitado en esta instalación.';
     if (availability.textContent !== hint) availability.textContent = hint;
   }
 
@@ -67,7 +68,6 @@ export function summaryPanel(source: () => Source) {
   function reset() {
     request?.abort();
     request = undefined;
-    review.checked = false;
     result.hidden = true;
     draft.textContent = '';
     usedModel.textContent = '';
@@ -77,11 +77,11 @@ export function summaryPanel(source: () => Source) {
 
   familySelect.addEventListener('change', () => renderModels());
   modelSelect.addEventListener('change', update);
-  review.addEventListener('change', update);
   button.addEventListener('click', async () => {
     if (button.disabled) return;
     const selected = model();
     if (!selected) return;
+    const { text } = source();
     const active = new AbortController();
     request = active;
     const timer = setTimeout(() => active.abort(), summaryLimits.timeoutMs + 5000);
@@ -90,7 +90,7 @@ export function summaryPanel(source: () => Source) {
     try {
       const response = await fetch('/api/summary', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Speech-PoC': '1' },
-        body: JSON.stringify({ modelId: selected.id, text: source().text }), signal: active.signal,
+        body: JSON.stringify({ modelId: selected.id, text }), signal: active.signal,
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'No se pudo generar el resumen.');

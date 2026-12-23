@@ -26,10 +26,8 @@
   width:100%;min-height:40px;border:1px solid #b8c9b7;border-radius:7px;
   padding:7px;background:#fff;color:#284735;font:inherit;
 }
-.summary-panel select:focus-visible,.summary-panel input:focus-visible{outline:3px solid #548769;outline-offset:3px}
-.summary-review{display:flex;align-items:flex-start;gap:7px;margin:0 0 12px;font-size:12px;line-height:1.5}
-.summary-review[hidden],.summary-result[hidden]{display:none}
-.summary-review input{accent-color:#28553e}
+.summary-panel select:focus-visible{outline:3px solid #548769;outline-offset:3px}
+.summary-result[hidden]{display:none}
 .summary-panel button{min-height:40px;color:#244b36;border-color:#a9c7ae;background:#e5efe3}
 .summary-panel button:hover:not(:disabled){background:#d6e8d6}
 .summary-panel .status{min-height:0;margin:9px 0 0;color:#4b5e50;font-size:12px}

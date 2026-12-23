@@ -186,17 +186,14 @@ test('summary filters models by family and sends consolidated text only after ex
   assert.match(f.element('summary-draft').textContent, /bicicleta/);
 });
 
-test('unconfirmed close requires review and a late result cannot repopulate a cleared draft', async () => {
+test('stopping without an additional final enables summary and clearing discards a late response', async () => {
   const f = await fixture('live', undefined, false, undefined, summaryCatalog);
   const start = f.element('start'), button = f.element('generate-summary');
   const starting = start.click(); f.connect(); await starting;
   f.io.receive(resultSegment('Vi una bicicleta.'));
   await f.element('stop').click();
-  assert.equal(button.disabled, true);
-  const review = f.element('summary-reviewed');
-  assert.equal(f.element('summary-review').hidden, false);
-  review.checked = true; review.listeners.get('change')();
   assert.equal(button.disabled, false);
+  assert.match(f.element('status').textContent, /no envió un resultado final adicional/);
   let finish!: (result: { modelId: string; summary: string }) => void;
   f.io.summaryResponse = new Promise(resolve => { finish = resolve; });
   const generating = button.click();
@@ -208,19 +205,33 @@ test('unconfirmed close requires review and a late result cannot repopulate a cl
   assert.equal(f.element('summary-draft').textContent, '');
 });
 
-test('partial or unflushed audio blocks the summary', async () => {
+test('stopping with a trailing provisional result enables summary of confirmed text only', async () => {
+  const f = await fixture('live', undefined, false, undefined, summaryCatalog);
+  const starting = f.element('start').click(); f.connect(); await starting;
+  f.io.receive(resultSegment('Vi una bicicleta.'));
+  f.io.receive({ event: 'RESULT', transcriptions: [{ ...resultSegment('Texto provisional.', false).transcriptions[0],
+    startTimeInMs: 1000, endTimeInMs: 2000 }] });
+  const button = f.element('generate-summary');
+  const stopping = f.element('stop').click();
+  assert.equal(button.disabled, true);
+  await stopping;
+  assert.equal(f.element('partial').textContent, 'Texto provisional.');
+  assert.equal(button.disabled, false);
+  assert.match(f.element('summary-availability').textContent, /fragmento en gris quedará fuera/);
+  assert.equal(f.io.sent.length, 0);
+  await button.click();
+  assert.deepEqual(f.io.sent, [{ modelId: 'xai.grok-4.7', text: 'Vi una bicicleta.' }]);
+});
+
+test('a provisional-only transcript or interrupted audio keeps summary disabled', async () => {
   for (const flushed of [true, false]) {
     const f = await fixture('live', undefined, false, undefined, summaryCatalog);
     const starting = f.element('start').click(); f.connect(); await starting;
-    f.io.receive(resultSegment('Texto final.'));
-    if (flushed) {
-      f.io.receive({ event: 'RESULT', transcriptions: [{ ...resultSegment('Provisional.', false).transcriptions[0],
-        startTimeInMs: 1000, endTimeInMs: 2000 }] });
-    }
+    f.io.receive(resultSegment(flushed ? 'Provisional.' : 'Texto final.', !flushed));
     f.io.flushed = flushed;
     await f.element('stop').click();
-    assert.equal(f.element('summary-review').hidden, true);
     assert.equal(f.element('generate-summary').disabled, true);
-    assert.match(f.element('summary-availability').textContent, /incompleto/);
+    assert.match(f.element('summary-availability').textContent, flushed ? /solo quedó texto provisional/i : /audio se interrumpió/);
+    assert.equal(f.io.sent.length, 0);
   }
 });

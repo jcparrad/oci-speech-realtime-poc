@@ -22,7 +22,7 @@ Primero elige **Familia de modelos** y luego **Modelo**. Cuando esté disponible
 2. Dicta un relato ficticio. Puedes usar «El martes por la tarde vi una bicicleta azul junto al parque. No vi quién se la llevó. Una vecina me dijo que el dueño se llamaba Esteban, pero yo no lo conozco». Pulsa **Detener** y espera el texto final.
 3. Selecciona **xAI Grok → Grok 4.7** si está habilitado. Pulsa **Generar resumen**. Revisa que el borrador sea breve, que la persona siga sin haber visto quién se llevó la bicicleta y que el nombre de Esteban se atribuya a la vecina. El modelo aparece junto al borrador.
 4. Cambia de familia y verifica que la lista de modelos cambie. Prueba otra opción habilitada con el mismo relato. Pulsa **Limpiar** antes de pasar a otra declaración. El resumen abarca todo el texto final acumulado desde el último «Limpiar».
-5. Si Speech no emitió un resultado final adicional y no quedan parciales, verifica que el panel solicite revisar el texto consolidado antes de habilitar el botón. Si la app advierte que el dictado quedó incompleto, vuelve a dictarlo después de limpiar. Si falla el modelo, verifica que conservas la transcripción y puedes reintentar cuando corresponda.
+5. Si Speech deja un fragmento en gris después de detener, comprueba que el botón esté habilitado cuando ya exista texto confirmado y que el aviso indique que el resumen dejará fuera ese fragmento. Si solo hay texto provisional o la app avisa que el audio se interrumpió, vuelve a dictar después de limpiar. Si falla el modelo, verifica que conservas la transcripción y puedes reintentar cuando corresponda.
 
 ## Operación y reversión
 
